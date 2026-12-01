@@ -139,31 +139,29 @@ def calc_row(idx):
     d_len = np.hypot(pax - px, pay - py)
     if d_len > 1e-6 and idx > 0:
         xc_p, yc_p = intersect(px, py, (pax - px) / d_len, (pay - py) / d_len, x_H, y_H, dx_HC, dy_HC)
-        cD_mm = max(0.0, np.hypot(xc_p - px, yc_p - py))
-    else:
-        cD_mm = 0.0
-    P2_v = cD_mm * m_P
-    M2_v = cD_mm * m_M
-    eta_v = P2_v / P1_v if P1_v > 0 else 0.0
+     P_const = max(0.0, P0_3ph - 3.0 * (I0 ** 2) * r10)
+w1 = 2.0 * np.pi * f1n / p
+
+def calc_row(idx):
+    px, py = float(wx.item(idx)), float(wy.item(idx))
+    I1_v = np.hypot(px, py) * m_I
+    P1_v = px * m_P
     cos_v = px / max(1e-6, np.hypot(px, py))
     if idx == 0:
         s_v = 0.0
+        P2_v = 0.0
+        M2_v = 0.0
     else:
         hp_len = max(1e-6, np.hypot(px - x_H, py - y_H))
         xs_p, ys_p = intersect(x_H, y_H, (px - x_H) / hp_len, (py - y_H) / hp_len, x_Q, y_Q, dx_HB, dy_HB)
-        s_v = np.clip(np.hypot(xs_p - x_Q, ys_p - y_Q) / QR_len, 0.0, 1.0)
+        s_v = float(np.clip(np.hypot(xs_p - x_Q, ys_p - y_Q) / QR_len, 0.0, 0.99))
+        P_em = max(0.0, P1_v - P_const - 3.0 * (I1_v ** 2) * r1_75)
+        P2_v = P_em * (1.0 - s_v)
+        M2_v = P_em / w1
+    eta_v = P2_v / P1_v if P1_v > 0 else 0.0
     n_v = n1 * (1.0 - s_v)
     return (idx + 1, round(I1_v, 2), round(P1_v, 1), round(P2_v, 1), round(M2_v, 2), round(eta_v, 2), round(cos_v, 2), round(s_v, 3), int(round(n_v)))
 
-rows_data = list(map(calc_row, range(6)))
-
-tab1, tab2 = st.tabs(["Круговая диаграмма (ГОСТ)", "Таблица 2.5 и Рабочие характеристики"])
-
-all_x = [0.0, x_H, x_C, x_A, x_B, x_Q, x_R, x_O1 + R, x_O1 - R]
-all_y = [0.0, y_H, y_C, y_A, y_B, y_Q, y_R, y_O1 + R, y_O1]
-pad = max(25.0, R * 0.22)
-x_min = int(np.floor((min(all_x) - pad) / 10.0) * 10)
-x_max = int(np.ceil((max(all_x) + pad * 1.3) / 10.0) * 10)
 y_min = int(np.floor((min(all_y) - pad * 0.8) / 10.0) * 10)
 y_max = int(np.ceil((max(all_y) + pad) / 10.0) * 10)
 
