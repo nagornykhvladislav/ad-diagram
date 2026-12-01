@@ -283,20 +283,24 @@ ax2.set_xlim(0, x_lim2)
 ax2.set_ylim(0, 105)
 ax2.grid(True, which='both', linestyle='--', linewidth=0.5, alpha=0.7)
 plot_items = (
-(sm(yn), yn, '#0284C7', f'$n$ (1 дел. = {sn:.1f} об/мин)'),
-(sm(yP1), yP1, '#7C3AED', f'$P_1$ (1 дел. = {sP1:.2f} Вт)'),
-(sm(yI1), yI1, '#111827', f'$I_1$ (1 дел. = {sI1:.4f} А)'),
-(sm(yM2), yM2, '#92400E', f'$M_2$ (1 дел. = {sM2:.4f} Н·м)'),
-(sm(yeta), yeta, '#16A34A', f'$\eta$ (1 дел. = {seta:.4f} о.е.)'),
-(sm(ycos), ycos, '#DC2626', f'$\cos\varphi_1$ (1 дел. = {scos:.4f} о.е.)'),
+    (sm(yn), yn, '#0284C7', f'$n$ (1 дел. = {sn:.1f} об/мин)'),
+    (sm(yP1), yP1, '#7C3AED', f'$P_1$ (1 дел. = {sP1:.2f} Вт)'),
+    (sm(yI1), yI1, '#111827', f'$I_1$ (1 дел. = {sI1:.4f} А)'),
+    (sm(yM2), yM2, '#92400E', f'$M_2$ (1 дел. = {sM2:.4f} Н·м)'),
+    (sm(yeta), yeta, '#16A34A', f'$\\eta$ (1 дел. = {seta:.4f} о.е.)'),
+    (sm(ycos), ycos, '#DC2626', f'$\\cos\\varphi_1$ (1 дел. = {scos:.4f} о.е.)'),
 )
+
 list(map(lambda it: (ax2.plot(P2_s, it[0], color=it[2], lw=2.2, label=it[3]), ax2.scatter(P2_arr, it[1], color='white', edgecolor=it[2], s=42, lw=1.8, zorder=4)), plot_items))
+
 ax2.set_xlabel('Полезная мощность $P_2$, Вт', fontsize=11, fontweight='bold')
 ax2.set_ylabel('Относительные деления шкалы (0–100)', fontsize=11, fontweight='bold')
-ax2.set_title('Рабочие характеристики двигателя $I_1, P_1, M_2, \eta, \cos\varphi_1, n = f(P_2)$', fontsize=12, fontweight='bold')
+ax2.set_title('Рабочие характеристики двигателя $I_1, P_1, M_2, \\eta, \\cos\\varphi_1, n = f(P_2)$', fontsize=12, fontweight='bold')
 ax2.legend(loc='upper left', fontsize=9, frameon=True, facecolor='white')
+
 buf2 = io.BytesIO()
 fig2.savefig(buf2, format='png', dpi=200)
 tab2.pyplot(fig2)
 plt.close(fig2)
 tab2.download_button("Скачать график рабочих характеристик (PNG)", data=buf2.getvalue(), file_name="working_characteristics.png", mime="image/png")
+
