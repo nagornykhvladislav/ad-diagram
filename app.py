@@ -107,13 +107,6 @@ x_D = float(x_O1 + R * np.cos(ang_D))
 y_D = float(y_O1 + R * np.sin(ang_D))
 x_F, y_F = float(pts_x.item(6)), float(pts_y.item(6))
 
-def intersect(x1, y1, dx1, dy1, x2, y2, dx2, dy2):
-    det = dx1 * (-dy2) - dy1 * (-dx2)
-    if abs(det) < 1e-6:
-        return x1, y1
-    t = ((x2 - x1) * (-dy2) - (y2 - y1) * (-dx2)) / det
-    return x1 + t * dx1, y1 + t * dy1
-
 ang_tang = 2 * gamma + np.pi / 2.0
 x_G, y_G = x_H + (R * 1.32) * np.cos(ang_tang), y_H + (R * 1.32) * np.sin(ang_tang)
 x_Q, y_Q = x_H + (R * 1.12) * np.cos(ang_tang), y_H + (R * 1.12) * np.sin(ang_tang)
@@ -122,19 +115,13 @@ dx_HA, dy_HA = np.cos(2 * gamma), np.sin(2 * gamma)
 dx_HB, dy_HB = np.cos(angle_HB), np.sin(angle_HB)
 len_HC = max(1e-6, np.hypot(x_C - x_H, y_C - y_H))
 dx_HC, dy_HC = (x_C - x_H) / len_HC, (y_C - y_H) / len_HC
-x_R, y_R = intersect(x_Q, y_Q, dx_HB, dy_HB, x_H, y_H, dx_HC, dy_HC)
+
+det_r = dx_HB * (-dy_HC) - dy_HB * (-dx_HC)
+det_r = det_r if abs(det_r) > 1e-6 else 1e-6
+t_r = ((x_H - x_Q) * (-dy_HC) - (y_H - y_Q) * (-dx_HC)) / det_r
+x_R, y_R = x_Q + t_r * dx_HB, y_Q + t_r * dy_HB
 QR_len = max(1e-6, np.hypot(x_R - x_Q, y_R - y_Q))
 
-work_fracs = np.linspace(0.0, min(0.75, (nom_pos / 100.0) * 1.25), 6)
-work_angs = ang_H - work_fracs * (ang_H - ang_C)
-wx = x_O1 + R * np.cos(work_angs)
-wy = y_O1 + R * np.sin(work_angs)
-
-def calc_row(idx):
-    px, py = float(wx.item(idx)), float(wy.item(idx))
-    I1_v = np.hypot(px, py) * m_I
-    P1_v = px * m_P
-    proj_p = (px - x_H) * dx_HA + (py - y_H) * dy_HA
 work_fracs = np.linspace(0.0, min(0.75, (nom_pos / 100.0) * 1.25), 6)
 work_angs = ang_H - work_fracs * (ang_H - ang_C)
 wx = x_O1 + R * np.cos(work_angs)
@@ -178,6 +165,15 @@ rows_data = list(zip(
     np.round(n_v).astype(int)
 ))
 
+tab1, tab2 = st.tabs(["Круговая диаграмма (ГОСТ)", "Таблица 2.5 и Рабочие характеристики"])
+
+all_x = [0.0, x_H, x_C, x_A, x_B, x_Q, x_R, x_O1 + R, x_O1 - R]
+all_y = [0.0, y_H, y_C, y_A, y_B, y_Q, y_R, y_O1 + R, y_O1]
+pad = max(25.0, R * 0.22)
+x_min = int(np.floor((min(all_x) - pad) / 10.0) * 10)
+x_max = int(np.ceil((max(all_x) + pad * 1.3) / 10.0) * 10)
+y_min = int(np.floor((min(all_y) - pad * 0.8) / 10.0) * 10)
+y_max = int(np.ceil((max(all_y) + pad) / 10.0) * 10)
 
 plt.rcParams['font.family'] = 'DejaVu Serif'
 plt.rcParams['mathtext.fontset'] = 'stix'
@@ -228,8 +224,8 @@ ax.plot((0, xf), (yf, yf), 'k--', lw=0.85, zorder=3)
 ax.plot((0, xf), (yf, yf), 'ko', markersize=2.2, zorder=4)
 ax.text(-pad * 0.25, yf - pad * 0.1, 'k', fontsize=10)
 ax.text(xf - pad * 0.06, yf + pad * 0.1, 'f', fontsize=10)
-ax.plot((x_H, x_R), (y_H, y_R), 'k-', lw=1.0, zorder=3)
-ax.plot((x_H, x_B), (y_H, y_B), 'k-', lw=0.95, zorder=3)
+
+ax.plot((x_H, x_R), (y_H, y_R), 'k-', lw=1.0, zorder=3)ax.plot((x_H, x_B), (y_H, y_B), 'k-', lw=0.95, zorder=3)
 ax.plot((x_H, x_A), (y_H, y_A), 'k-', lw=0.95, zorder=3)
 ax.plot((x_D, x_D), (0, y_D), 'k-', lw=0.8, zorder=3)
 ax.text(x_D - pad * 0.06, -pad * 0.25, 'E', fontsize=10)
@@ -284,7 +280,6 @@ sM2 = max(1e-6, float(np.max(M2_arr))) / 85.0
 seta = max(1e-6, float(np.max(eta_arr))) / 85.0
 scos = max(1e-6, float(np.max(cos_arr))) / 85.0
 yn, yP1, yI1, yM2, yeta, ycos = n_arr / sn, P1_arr / sP1, I1_arr / sI1, M2_arr / sM2, eta_arr / seta, cos_arr / scos
-
 t_o = np.linspace(0, 1, 6)
 t_s = np.linspace(0, 1, 300)
 sm = lambda a: np.polyval(np.polyfit(t_o, a, 3), t_s)
@@ -295,24 +290,20 @@ ax2.set_xlim(0, x_lim2)
 ax2.set_ylim(0, 105)
 ax2.grid(True, which='both', linestyle='--', linewidth=0.5, alpha=0.7)
 plot_items = (
-    (sm(yn), yn, '#0284C7', f'$n$ (1 дел. = {sn:.1f} об/мин)'),
-    (sm(yP1), yP1, '#7C3AED', f'$P_1$ (1 дел. = {sP1:.2f} Вт)'),
-    (sm(yI1), yI1, '#111827', f'$I_1$ (1 дел. = {sI1:.4f} А)'),
-    (sm(yM2), yM2, '#92400E', f'$M_2$ (1 дел. = {sM2:.4f} Н·м)'),
-    (sm(yeta), yeta, '#16A34A', f'$\\eta$ (1 дел. = {seta:.4f} о.е.)'),
-    (sm(ycos), ycos, '#DC2626', f'$\\cos\\varphi_1$ (1 дел. = {scos:.4f} о.е.)'),
+(sm(yn), yn, '#0284C7', f'$n$ (1 дел. = {sn:.1f} об/мин)'),
+(sm(yP1), yP1, '#7C3AED', f'$P_1$ (1 дел. = {sP1:.2f} Вт)'),
+(sm(yI1), yI1, '#111827', f'$I_1$ (1 дел. = {sI1:.4f} А)'),
+(sm(yM2), yM2, '#92400E', f'$M_2$ (1 дел. = {sM2:.4f} Н·м)'),
+(sm(yeta), yeta, '#16A34A', f'$\eta$ (1 дел. = {seta:.4f} о.е.)'),
+(sm(ycos), ycos, '#DC2626', f'$\cos\varphi_1$ (1 дел. = {scos:.4f} о.е.)'),
 )
-
 list(map(lambda it: (ax2.plot(P2_s, it[0], color=it[2], lw=2.2, label=it[3]), ax2.scatter(P2_arr, it[1], color='white', edgecolor=it[2], s=42, lw=1.8, zorder=4)), plot_items))
-
 ax2.set_xlabel('Полезная мощность $P_2$, Вт', fontsize=11, fontweight='bold')
 ax2.set_ylabel('Относительные деления шкалы (0–100)', fontsize=11, fontweight='bold')
-ax2.set_title('Рабочие характеристики двигателя $I_1, P_1, M_2, \\eta, \\cos\\varphi_1, n = f(P_2)$', fontsize=12, fontweight='bold')
+ax2.set_title('Рабочие характеристики двигателя $I_1, P_1, M_2, \eta, \cos\varphi_1, n = f(P_2)$', fontsize=12, fontweight='bold')
 ax2.legend(loc='upper left', fontsize=9, frameon=True, facecolor='white')
-
 buf2 = io.BytesIO()
 fig2.savefig(buf2, format='png', dpi=200)
 tab2.pyplot(fig2)
 plt.close(fig2)
 tab2.download_button("Скачать график рабочих характеристик (PNG)", data=buf2.getvalue(), file_name="working_characteristics.png", mime="image/png")
-
