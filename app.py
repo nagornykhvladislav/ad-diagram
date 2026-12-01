@@ -139,7 +139,7 @@ def calc_row(idx):
     d_len = np.hypot(pax - px, pay - py)
     if d_len > 1e-6 and idx > 0:
         xc_p, yc_p = intersect(px, py, (pax - px) / d_len, (pay - py) / d_len, x_H, y_H, dx_HC, dy_HC)
-     P_const = max(0.0, P0_3ph - 3.0 * (I0 ** 2) * r10)
+ P_const = max(0.0, P0_3ph - 3.0 * (I0 ** 2) * r10)
 w1 = 2.0 * np.pi * f1n / p
 
 def calc_row(idx):
