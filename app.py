@@ -9,21 +9,20 @@ st.title("Построение уточнённой круговой диагр�
 
 with st.sidebar:
     st.header("Исходные опытные данные")
-    U1n = st.number_input("Фазное напряжение U1н, В", value=220.0, step=1.0)
-    f1n = st.number_input("Частота сети f1н, Гц", value=50.0, step=1.0)
+    U1n = st.number_input("Фазное напряжение U1н, В", value=220.0, step=1.0, min_value=1.0)
+    f1n = st.number_input("Частота сети f1н, Гц", value=50.0, step=1.0, min_value=1.0)
     p = st.number_input("Число пар полюсов p", value=3, step=1, min_value=1)
-    r10 = st.number_input("Сопротивление фазы статора r10, Ом", value=9.8, step=0.1)
+    r10 = st.number_input("Сопротивление фазы статора r10, Ом", value=9.8, step=0.1, min_value=0.001)
     t0 = st.number_input("Температура при измерении θ0, °C", value=20.0, step=1.0)
     st.divider()
-    I0 = st.number_input("Ток холостого хода I0, А", value=0.41, step=0.01)
-    P0_3ph = st.number_input("Трёхфазная мощность ХХ P0, Вт", value=51.0, step=1.0)
+    I0 = st.number_input("Ток холостого хода I0, А", value=0.41, step=0.01, min_value=0.001)
+    P0_3ph = st.number_input("Трёхфазная мощность ХХ P0, Вт", value=51.0, step=1.0, min_value=0.1)
     st.divider()
-    U1k = st.number_input("Напряжение КЗ U1к, В", value=220.0, step=1.0)
-    I1k = st.number_input("Ток КЗ I1к, А", value=1.10, step=0.05)
-    Pk_3ph = st.number_input("Трёхфазная мощность КЗ Pк, Вт", value=400.0, step=5.0)
+    U1k = st.number_input("Напряжение КЗ U1к, В", value=220.0, step=1.0, min_value=1.0)
+    I1k = st.number_input("Ток КЗ I1к, А", value=1.10, step=0.05, min_value=0.001)
+    Pk_3ph = st.number_input("Трёхфазная мощность КЗ Pк, Вт", value=400.0, step=5.0, min_value=0.1)
     st.divider()
-    m_I = st.number_input("Масштаб тока mI, А/мм", value=0.0055, format="%.4f", step=0.0005)
-    m_P = st.number_input("Масштаб мощности mP, Вт/мм", value=3.63, step=0.1)
+    auto_scale = st.checkbox("Автоматический подбор масштабов (mI, mP)", value=False)
 
 k_t = 310.0 / (235.0 + t0)
 r1_75 = r10 * k_t
@@ -45,6 +44,15 @@ Zk_p = np.hypot(rk_75, xk)
 I1k_p = U1n / Zk_p
 cosk_p = rk_75 / Zk_p
 P1k_p_3ph = 3.0 * (I1k_p ** 2) * rk_75
+
+with st.sidebar:
+    if auto_scale:
+        m_I = float(np.round(I1k_p / 187.0, 5))
+        m_P = float(np.round(3.0 * U1n * m_I, 3))
+        st.info(f"Автомасштаб:\n\nmI = {m_I} А/мм\n\nmP = {m_P} Вт/мм")
+    else:
+        m_I = st.number_input("Масштаб тока mI, А/мм", value=0.0055, format="%.4f", step=0.0005, min_value=0.00001)
+        m_P = st.number_input("Масштаб мощности mP, Вт/мм", value=3.63, step=0.1, min_value=0.001)
 
 gamma = np.arcsin(min(1.0, (r1_75 * I0_p) / U1n))
 
@@ -104,7 +112,7 @@ x_R, y_R = intersect(x_Q, y_Q, dx_HB, dy_HB, x_H, y_H, dx_HC, dy_HC)
 plt.rcParams['font.family'] = 'DejaVu Serif'
 plt.rcParams['mathtext.fontset'] = 'stix'
 
-fig = plt.figure(figsize=(16.53, 11.69), dpi=250)
+fig = plt.figure(figsize=(14, 10), dpi=200)
 ax = fig.add_axes((0.03, 0.05, 0.94, 0.92))
 
 x_max = int(max(x_A, x_B, x_R) + 35)
@@ -192,11 +200,12 @@ ax.tick_params(which='both', bottom=False, left=False, labelbottom=False, labell
 fig.text(0.5, 0.015, 'Уточнённая круговая диаграмма асинхронного двигателя (ГОСТ / миллиметровка А4)', ha='center', fontsize=11, style='italic')
 
 buf = io.BytesIO()
-fig.savefig(buf, format='png', dpi=300)
+fig.savefig(buf, format='png', dpi=250)
 st.pyplot(fig)
+plt.close(fig)
 
 st.download_button(
-    label="Скачать чертёж в высоком качестве (PNG 300 DPI)",
+    label="Скачать чертёж в высоком качестве (PNG)",
     data=buf.getvalue(),
     file_name="circular_diagram_A4.png",
     mime="image/png"
