@@ -33,6 +33,27 @@ if Pk_3ph >= Sk_max * 0.99:
     st.warning(f"Мощность КЗ Pк не может превышать полную мощность Sк = {Sk_max:.1f} Вт (cos φк ≤ 1). Значение автоматически скорректировано.")
     Pk_3ph = Sk_max * 0.98
 
+k_t = 310.0 / (235.0 + t0)
+r1_75 = r10 * k_t
+
+Z0 = U1n / I0
+r0 = min(Z0 * 0.99, (P0_3ph / 3.0) / (I0 ** 2))
+x0 = np.sqrt(max(1e-6, Z0 ** 2 - r0 ** 2))
+r0_p = r0 * k_t
+Z0_p = np.hypot(r0_p, x0)
+I0_p = U1n / Z0_p
+cos0_p = r0_p / Z0_p
+P0_p_3ph = 3.0 * U1n * I0_p * cos0_p
+
+Zk = U1k / I1k
+rk = min(Zk * 0.99, (Pk_3ph / 3.0) / (I1k ** 2))
+xk = np.sqrt(max(1e-6, Zk ** 2 - rk ** 2))
+rk_75 = rk * k_t
+Zk_p = np.hypot(rk_75, xk)
+I1k_p = U1n / Zk_p
+cosk_p = rk_75 / Zk_p
+P1k_p_3ph = 3.0 * (I1k_p ** 2) * rk_75
+
 if auto_scale:
     m_I = float(np.round(I1k_p / 185.0, 5))
     m_P = float(np.round(3.0 * U1n * m_I, 3))
