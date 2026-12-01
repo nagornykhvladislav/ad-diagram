@@ -7,23 +7,22 @@ import streamlit as st
 st.set_page_config(page_title="Круговая диаграмма АД", layout="wide")
 st.title("Расчёт и построение круговой диаграммы асинхронного двигателя")
 
-with st.sidebar:
-    st.header("Исходные опытные данные")
-    U1n = st.number_input("Фазное напряжение U1н, В", value=220.0, step=1.0, min_value=1.0)
-    f1n = st.number_input("Частота сети f1н, Гц", value=50.0, step=1.0, min_value=1.0)
-    p = st.number_input("Число пар полюсов p", value=3, step=1, min_value=1)
-    r10 = st.number_input("Сопротивление фазы статора r10, Ом", value=9.8, step=0.1, min_value=0.001)
-    t0 = st.number_input("Температура при измерении θ0, °C", value=20.0, step=1.0)
-    st.divider()
-    I0 = st.number_input("Ток холостого хода I0, А", value=0.41, step=0.01, min_value=0.001)
-    P0_3ph = st.number_input("Трёхфазная мощность ХХ P0, Вт", value=51.0, step=1.0, min_value=0.1)
-    st.divider()
-    U1k = st.number_input("Напряжение КЗ U1к, В", value=220.0, step=1.0, min_value=1.0)
-    I1k = st.number_input("Ток КЗ I1к, А", value=1.10, step=0.05, min_value=0.001)
-    Pk_3ph = st.number_input("Трёхфазная мощность КЗ Pк, Вт", value=400.0, step=5.0, min_value=0.1)
-    st.divider()
-    nom_pos = st.slider("Положение номинальной точки D на дуге, %", min_value=15, max_value=80, value=40, step=5)
-    auto_scale = st.checkbox("Автоматический подбор масштабов (mI, mP)", value=True)
+st.sidebar.header("Исходные опытные данные")
+U1n = st.sidebar.number_input("Фазное напряжение U1н, В", value=220.0, step=1.0, min_value=1.0)
+f1n = st.sidebar.number_input("Частота сети f1н, Гц", value=50.0, step=1.0, min_value=1.0)
+p = st.sidebar.number_input("Число пар полюсов p", value=3, step=1, min_value=1)
+r10 = st.sidebar.number_input("Сопротивление фазы статора r10, Ом", value=9.8, step=0.1, min_value=0.001)
+t0 = st.sidebar.number_input("Температура при измерении θ0, °C", value=20.0, step=1.0)
+st.sidebar.divider()
+I0 = st.sidebar.number_input("Ток холостого хода I0, А", value=0.41, step=0.01, min_value=0.001)
+P0_3ph = st.sidebar.number_input("Трёхфазная мощность ХХ P0, Вт", value=51.0, step=1.0, min_value=0.1)
+st.sidebar.divider()
+U1k = st.sidebar.number_input("Напряжение КЗ U1к, В", value=220.0, step=1.0, min_value=1.0)
+I1k = st.sidebar.number_input("Ток КЗ I1к, А", value=1.10, step=0.05, min_value=0.001)
+Pk_3ph = st.sidebar.number_input("Трёхфазная мощность КЗ Pк, Вт", value=400.0, step=5.0, min_value=0.1)
+st.sidebar.divider()
+nom_pos = st.sidebar.slider("Положение номинальной точки D на дуге, %", min_value=15, max_value=80, value=40, step=5)
+auto_scale = st.sidebar.checkbox("Автоматический подбор масштабов (mI, mP)", value=True)
 
 S0_max = 3.0 * U1n * I0
 Sk_max = 3.0 * U1k * I1k
@@ -55,14 +54,13 @@ I1k_p = U1n / Zk_p
 cosk_p = rk_75 / Zk_p
 P1k_p_3ph = 3.0 * (I1k_p ** 2) * rk_75
 
-with st.sidebar:
-    if auto_scale:
-        m_I = float(np.round(I1k_p / 185.0, 5))
-        m_P = float(np.round(3.0 * U1n * m_I, 3))
-        st.info(f"Автомасштаб:\n\nmI = {m_I} А/мм\n\nmP = {m_P} Вт/мм")
-    else:
-        m_I = st.number_input("Масштаб тока mI, А/мм", value=0.0055, format="%.4f", step=0.0005, min_value=0.00001)
-        m_P = st.number_input("Масштаб мощности mP, Вт/мм", value=3.63, step=0.1, min_value=0.001)
+if auto_scale:
+    m_I = float(np.round(I1k_p / 185.0, 5))
+    m_P = float(np.round(3.0 * U1n * m_I, 3))
+    st.sidebar.info(f"Автомасштаб:\n\nmI = {m_I} А/мм\n\nmP = {m_P} Вт/мм")
+else:
+    m_I = st.sidebar.number_input("Масштаб тока mI, А/мм", value=0.0055, format="%.4f", step=0.0005, min_value=0.00001)
+    m_P = st.sidebar.number_input("Масштаб мощности mP, Вт/мм", value=3.63, step=0.1, min_value=0.001)
 
 gamma = np.arcsin(min(0.99, (r1_75 * I0_p) / U1n))
 
@@ -161,57 +159,57 @@ rows_data = list(map(calc_row, range(6)))
 
 tab1, tab2 = st.tabs(["Круговая диаграмма (ГОСТ)", "Таблица 2.5 и Рабочие характеристики"])
 
-with tab1:
-    all_x = [0.0, x_H, x_C, x_A, x_B, x_Q, x_R, x_O1 + R, x_O1 - R]
-    all_y = [0.0, y_H, y_C, y_A, y_B, y_Q, y_R, y_O1 + R, y_O1]
-    pad = max(25.0, R * 0.22)
-    x_min = int(np.floor((min(all_x) - pad) / 10.0) * 10)
-    x_max = int(np.ceil((max(all_x) + pad * 1.3) / 10.0) * 10)
-    y_min = int(np.floor((min(all_y) - pad * 0.8) / 10.0) * 10)
-    y_max = int(np.ceil((max(all_y) + pad) / 10.0) * 10)
+all_x = [0.0, x_H, x_C, x_A, x_B, x_Q, x_R, x_O1 + R, x_O1 - R]
+all_y = [0.0, y_H, y_C, y_A, y_B, y_Q, y_R, y_O1 + R, y_O1]
+pad = max(25.0, R * 0.22)
+x_min = int(np.floor((min(all_x) - pad) / 10.0) * 10)
+x_max = int(np.ceil((max(all_x) + pad * 1.3) / 10.0) * 10)
+y_min = int(np.floor((min(all_y) - pad * 0.8) / 10.0) * 10)
+y_max = int(np.ceil((max(all_y) + pad) / 10.0) * 10)
 
-    plt.rcParams['font.family'] = 'DejaVu Serif'
-    plt.rcParams['mathtext.fontset'] = 'stix'
+plt.rcParams['font.family'] = 'DejaVu Serif'
+plt.rcParams['mathtext.fontset'] = 'stix'
 
-    fig = plt.figure(figsize=(14, 10), dpi=200)
-    ax = fig.add_axes((0.03, 0.05, 0.94, 0.92))
+fig = plt.figure(figsize=(14, 10), dpi=200)
+ax = fig.add_axes((0.03, 0.05, 0.94, 0.92))
 
-    ax.set_xlim(x_min, x_max)
-    ax.set_ylim(y_min, y_max)
-    ax.set_aspect('equal', adjustable='box')
-    ax.set_autoscale_on(False)
+ax.set_xlim(x_min, x_max)
+ax.set_ylim(y_min, y_max)
+ax.set_aspect('equal', adjustable='box')
+ax.set_autoscale_on(False)
 
-    step_minor = max(1, int(round((x_max - x_min) / 280)))
-    ax.vlines(np.arange(x_min, x_max + 1, step_minor), y_min, y_max, colors='#E6E6E6', lw=0.22, zorder=0)
-    ax.hlines(np.arange(y_min, y_max + 1, step_minor), x_min, x_max, colors='#E6E6E6', lw=0.22, zorder=0)
-    ax.vlines(np.arange(x_min, x_max + 1, step_minor * 5), y_min, y_max, colors='#CACACA', lw=0.4, zorder=0)
-    ax.hlines(np.arange(y_min, y_max + 1, step_minor * 5), x_min, x_max, colors='#CACACA', lw=0.4, zorder=0)
-    ax.vlines(np.arange(x_min, x_max + 1, step_minor * 10), y_min, y_max, colors='#A0A0A0', lw=0.65, zorder=0)
-    ax.hlines(np.arange(y_min, y_max + 1, step_minor * 10), x_min, x_max, colors='#A0A0A0', lw=0.65, zorder=0)
-    ax.vlines(np.arange(0, x_max + 1, step_minor * 50), y_min, y_max, colors='#7A7A7A', lw=0.95, zorder=0)
-    ax.hlines(np.arange(0, y_max + 1, step_minor * 50), x_min, x_max, colors='#7A7A7A', lw=0.95, zorder=0)
+step_minor = max(1, int(round((x_max - x_min) / 280)))
+ax.vlines(np.arange(x_min, x_max + 1, step_minor), y_min, y_max, colors='#E6E6E6', lw=0.22, zorder=0)
+ax.hlines(np.arange(y_min, y_max + 1, step_minor), x_min, x_max, colors='#E6E6E6', lw=0.22, zorder=0)
+ax.vlines(np.arange(x_min, x_max + 1, step_minor * 5), y_min, y_max, colors='#CACACA', lw=0.4, zorder=0)
+ax.hlines(np.arange(y_min, y_max + 1, step_minor * 5), x_min, x_max, colors='#CACACA', lw=0.4, zorder=0)
+ax.vlines(np.arange(x_min, x_max + 1, step_minor * 10), y_min, y_max, colors='#A0A0A0', lw=0.65, zorder=0)
+ax.hlines(np.arange(y_min, y_max + 1, step_minor * 10), x_min, x_max, colors='#A0A0A0', lw=0.65, zorder=0)
+ax.vlines(np.arange(0, x_max + 1, step_minor * 50), y_min, y_max, colors='#7A7A7A', lw=0.95, zorder=0)
+ax.hlines(np.arange(0, y_max + 1, step_minor * 50), x_min, x_max, colors='#7A7A7A', lw=0.95, zorder=0)
 
-    ax.annotate('', xy=(0, y_max - pad * 0.2), xytext=(0, y_min + pad * 0.2), arrowprops=dict(arrowstyle='->', lw=1.3, color='black'), zorder=3)
-    ax.annotate('', xy=(x_max - pad * 0.3, 0), xytext=(x_min + pad * 0.2, 0), arrowprops=dict(arrowstyle='->', lw=1.3, color='black'), zorder=3)
-    ax.text(-pad * 0.35, y_max - pad * 0.45, '+1', fontsize=11, fontweight='bold')
-    ax.text(x_max - pad * 0.6, pad * 0.15, '+j', fontsize=11, fontweight='bold')
-    ax.text(-pad * 0.25, -pad * 0.28, 'O', fontsize=10, fontweight='bold')
+ax.annotate('', xy=(0, y_max - pad * 0.2), xytext=(0, y_min + pad * 0.2), arrowprops=dict(arrowstyle='->', lw=1.3, color='black'), zorder=3)
+ax.annotate('', xy=(x_max - pad * 0.3, 0), xytext=(x_min + pad * 0.2, 0), arrowprops=dict(arrowstyle='->', lw=1.3, color='black'), zorder=3)
+ax.text(-pad * 0.35, y_max - pad * 0.45, '+1', fontsize=11, fontweight='bold')
+ax.text(x_max - pad * 0.6, pad * 0.15, '+j', fontsize=11, fontweight='bold')
+ax.text(-pad * 0.25, -pad * 0.28, 'O', fontsize=10, fontweight='bold')
 
-    R_cos = min(135.0, (y_O1 + R) * 0.65)
-    ax.add_patch(patches.Arc((0, 0), 2 * R_cos, 2 * R_cos, theta1=0, theta2=90, color='black', lw=0.9, zorder=3))
-    ax.plot(0, R_cos, 'ko', markersize=2.2, zorder=4)
-    ax.text(-pad * 0.25, R_cos - 1, 'h', fontsize=10)
+R_cos = min(135.0, (y_O1 + R) * 0.65)
+ax.add_patch(patches.Arc((0, 0), 2 * R_cos, 2 * R_cos, theta1=0, theta2=90, color='black', lw=0.9, zorder=3))
+ax.plot(0, R_cos, 'ko', markersize=2.2, zorder=4)
+ax.text(-pad * 0.25, R_cos - 1, 'h', fontsize=10)
 
-    ang_A_circ = np.arctan2(y_A - y_O1, x_A - x_O1)
-    theta_arc = np.linspace(ang_H + 0.14, ang_A_circ - 0.12, 600)
-    ax.plot(x_O1 + R * np.cos(theta_arc), y_O1 + R * np.sin(theta_arc), 'k-', lw=1.4, zorder=3)
+ang_A_circ = np.arctan2(y_A - y_O1, x_A - x_O1)
+theta_arc = np.linspace(ang_H + 0.14, ang_A_circ - 0.12, 600)
+ax.plot(x_O1 + R * np.cos(theta_arc), y_O1 + R * np.sin(theta_arc), 'k-', lw=1.4, zorder=3)
 
-    ax.annotate('', xy=(x_H, y_H), xytext=(0, 0), arrowprops=dict(arrowstyle='->', lw=1.0, color='black'), zorder=3)
-    ax.annotate('', xy=(x_D, y_D), xytext=(0, 0), arrowprops=dict(arrowstyle='->', lw=1.0, color='black'), zorder=3)
-    ax.annotate('', xy=(x_C, y_C), xytext=(0, 0), arrowprops=dict(arrowstyle='->', lw=1.0, color='black'), zorder=3)
-    ax.text(x_H * 0.62 - pad * 0.28, y_H * 0.62 + 1, "$I'_0$", fontsize=9.5)
-    ax.text(x_D * 0.74 - pad * 0.32, y_D * 0.74 + 1, "$I_{1н}$", fontsize=9.5)
-    ax.text(x_C * 0.56 + pad * 0.1, y_C * 0.56 - pad * 0.16, "$I'_{1к}$", fontsize=9.5)
+ax.annotate('', xy=(x_H, y_H), xytext=(0, 0), arrowprops=dict(arrowstyle='->', lw=1.0, color='black'), zorder=3)
+ax.annotate('', xy=(x_D, y_D), xytext=(0, 0), arrowprops=dict(arrowstyle='->', lw=1.0, color='black'), zorder=3)
+ax.annotate('', xy=(x_C, y_C), xytext=(0, 0), arrowprops=dict(arrowstyle='->', lw=1.0, color='black'), zorder=3)
+ax.text(x_H * 0.62 - pad * 0.28, y_H * 0.62 + 1, "$I'_0$", fontsize=9.5)
+ax.text(x_D * 0.74 - pad * 0.32, y_D * 0.74 + 1, "$I_{1н}$", fontsize=9.5)
+ax.text(x_C * 0.56 + pad * 0.1, y_C * 0.56 - pad * 0.16, "$I'_{1к}$", fontsize=9.5)
+
 ang_OD = np.arctan2(y_D, x_D)
 xf, yf = R_cos * np.cos(ang_OD), R_cos * np.sin(ang_OD)
 ax.plot((0, xf), (yf, yf), 'k--', lw=0.85, zorder=3)
@@ -251,16 +249,15 @@ ax.tick_params(which='both', bottom=False, left=False, labelbottom=False, labell
 fig.text(0.5, 0.015, 'Уточнённая круговая диаграмма асинхронного двигателя (ГОСТ / миллиметровка А4)', ha='center', fontsize=11, style='italic')
 buf = io.BytesIO()
 fig.savefig(buf, format='png', dpi=250)
-st.pyplot(fig)
+tab1.pyplot(fig)
 plt.close(fig)
-st.download_button("Скачать круговую диаграмму (PNG)", data=buf.getvalue(), file_name="circular_diagram_A4.png", mime="image/png")
-with tab2:
-st.subheader("Таблица 2.5. Данные для построения рабочих характеристик")
+tab1.download_button("Скачать круговую диаграмму (PNG)", data=buf.getvalue(), file_name="circular_diagram_A4.png", mime="image/png")
+tab2.subheader("Таблица 2.5. Данные для построения рабочих характеристик")
 headers = ("№ п/п", "I1, А", "P1, Вт", "P2, Вт", "M2, Н·м", "η, о.е.", "cos φ1, о.е.", "s, о.е.", "n, об/мин")
 table_dict = {h: [r[i] for r in rows_data] for i, h in enumerate(headers)}
-st.dataframe(table_dict, use_container_width=True, hide_index=True)
+tab2.dataframe(table_dict, use_container_width=True, hide_index=True)
 csv_lines = [";".join(headers)] + [";".join(str(v).replace('.', ',') for v in r) for r in rows_data]
-st.download_button("Скачать Таблицу 2.5 для Excel (CSV)", data="\n".join(csv_lines).encode('utf-8-sig'), file_name="table_2_5.csv", mime="text/csv")
+tab2.download_button("Скачать Таблицу 2.5 для Excel (CSV)", data="\n".join(csv_lines).encode('utf-8-sig'), file_name="table_2_5.csv", mime="text/csv")
 P2_arr = np.array([r[3] for r in rows_data])
 I1_arr = np.array([r[1] for r in rows_data])
 P1_arr = np.array([r[2] for r in rows_data])
@@ -302,6 +299,6 @@ ax2.set_title('Рабочие характеристики двигателя $I
 ax2.legend(loc='upper left', fontsize=9, frameon=True, facecolor='white')
 buf2 = io.BytesIO()
 fig2.savefig(buf2, format='png', dpi=200)
-st.pyplot(fig2)
+tab2.pyplot(fig2)
 plt.close(fig2)
-st.download_button("Скачать график рабочих характеристик (PNG)", data=buf2.getvalue(), file_name="working_characteristics.png", mime="image/png")
+tab2.download_button("Скачать график рабочих характеристик (PNG)", data=buf2.getvalue(), file_name="working_characteristics.png", mime="image/png")
