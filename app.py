@@ -265,16 +265,14 @@ M2_arr = np.array([r[4] for r in rows_data])
 eta_arr = np.array([r[5] for r in rows_data])
 cos_arr = np.array([r[6] for r in rows_data])
 n_arr = np.array([r[8] for r in rows_data], dtype=float)
-def scale_to_100(arr):
-mx = max(1e-6, float(np.max(arr)))
-step = mx / 85.0
-return arr / step, step
-yn, sn = scale_to_100(n_arr)
-yP1, sP1 = scale_to_100(P1_arr)
-yI1, sI1 = scale_to_100(I1_arr)
-yM2, sM2 = scale_to_100(M2_arr)
-yeta, seta = scale_to_100(eta_arr)
-ycos, scos = scale_to_100(cos_arr)
+sn = max(1e-6, float(np.max(n_arr))) / 85.0
+sP1 = max(1e-6, float(np.max(P1_arr))) / 85.0
+sI1 = max(1e-6, float(np.max(I1_arr))) / 85.0
+sM2 = max(1e-6, float(np.max(M2_arr))) / 85.0
+seta = max(1e-6, float(np.max(eta_arr))) / 85.0
+scos = max(1e-6, float(np.max(cos_arr))) / 85.0
+yn, yP1, yI1, yM2, yeta, ycos = n_arr / sn, P1_arr / sP1, I1_arr / sI1, M2_arr / sM2, eta_arr / seta, cos_arr / scos
+
 t_o = np.linspace(0, 1, 6)
 t_s = np.linspace(0, 1, 300)
 sm = lambda a: np.polyval(np.polyfit(t_o, a, 3), t_s)
