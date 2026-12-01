@@ -135,35 +135,49 @@ def calc_row(idx):
     I1_v = np.hypot(px, py) * m_I
     P1_v = px * m_P
     proj_p = (px - x_H) * dx_HA + (py - y_H) * dy_HA
-    pax, pay = x_H + proj_p * dx_HA, y_H + proj_p * dy_HA
-    d_len = np.hypot(pax - px, pay - py)
-    if d_len > 1e-6 and idx > 0:
-        xc_p, yc_p = intersect(px, py, (pax - px) / d_len, (pay - py) / d_len, x_H, y_H, dx_HC, dy_HC)
- P_const = max(0.0, P0_3ph - 3.0 * (I0 ** 2) * r10)
+work_fracs = np.linspace(0.0, min(0.75, (nom_pos / 100.0) * 1.25), 6)
+work_angs = ang_H - work_fracs * (ang_H - ang_C)
+wx = x_O1 + R * np.cos(work_angs)
+wy = y_O1 + R * np.sin(work_angs)
+
+P_const = max(0.0, P0_3ph - 3.0 * (I0 ** 2) * r10)
 w1 = 2.0 * np.pi * f1n / p
 
-def calc_row(idx):
-    px, py = float(wx.item(idx)), float(wy.item(idx))
-    I1_v = np.hypot(px, py) * m_I
-    P1_v = px * m_P
-    cos_v = px / max(1e-6, np.hypot(px, py))
-    if idx == 0:
-        s_v = 0.0
-        P2_v = 0.0
-        M2_v = 0.0
-    else:
-        hp_len = max(1e-6, np.hypot(px - x_H, py - y_H))
-        xs_p, ys_p = intersect(x_H, y_H, (px - x_H) / hp_len, (py - y_H) / hp_len, x_Q, y_Q, dx_HB, dy_HB)
-        s_v = float(np.clip(np.hypot(xs_p - x_Q, ys_p - y_Q) / QR_len, 0.0, 0.99))
-        P_em = max(0.0, P1_v - P_const - 3.0 * (I1_v ** 2) * r1_75)
-        P2_v = P_em * (1.0 - s_v)
-        M2_v = P_em / w1
-    eta_v = P2_v / P1_v if P1_v > 0 else 0.0
-    n_v = n1 * (1.0 - s_v)
-    return (idx + 1, round(I1_v, 2), round(P1_v, 1), round(P2_v, 1), round(M2_v, 2), round(eta_v, 2), round(cos_v, 2), round(s_v, 3), int(round(n_v)))
+I1_v = np.hypot(wx, wy) * m_I
+P1_v = wx * m_P
+cos_v = wx / np.maximum(1e-6, np.hypot(wx, wy))
 
-y_min = int(np.floor((min(all_y) - pad * 0.8) / 10.0) * 10)
-y_max = int(np.ceil((max(all_y) + pad) / 10.0) * 10)
+dx_hw = wx - x_H
+dy_hw = wy - y_H
+det_s = dx_hw * (-dy_HB) - dy_hw * (-dx_HB)
+det_s = np.where(np.abs(det_s) < 1e-6, 1e-6, det_s)
+t_s_vec = ((x_Q - x_H) * (-dy_HB) - (y_Q - y_H) * (-dx_HB)) / det_s
+xs_vec = x_H + t_s_vec * dx_hw
+ys_vec = y_H + t_s_vec * dy_hw
+s_v = np.clip(np.hypot(xs_vec - x_Q, ys_vec - y_Q) / QR_len, 0.0, 0.99)
+s_v = np.put(s_v, 0, 0.0) or s_v
+
+P_em = np.maximum(0.0, P1_v - P_const - 3.0 * (I1_v ** 2) * r1_75)
+P2_v = P_em * (1.0 - s_v)
+M2_v = P_em / w1
+P2_v = np.put(P2_v, 0, 0.0) or P2_v
+M2_v = np.put(M2_v, 0, 0.0) or M2_v
+
+eta_v = np.where(P1_v > 0, P2_v / P1_v, 0.0)
+n_v = n1 * (1.0 - s_v)
+
+rows_data = list(zip(
+    range(1, 7),
+    np.round(I1_v, 2),
+    np.round(P1_v, 1),
+    np.round(P2_v, 1),
+    np.round(M2_v, 2),
+    np.round(eta_v, 2),
+    np.round(cos_v, 2),
+    np.round(s_v, 3),
+    np.round(n_v).astype(int)
+))
+
 
 plt.rcParams['font.family'] = 'DejaVu Serif'
 plt.rcParams['mathtext.fontset'] = 'stix'
