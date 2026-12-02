@@ -112,6 +112,7 @@ dx_HC, dy_HC = (x_C - x_H) / len_HC, (y_C - y_H) / len_HC
 det_r = dx_HB * (-dy_HC) - dy_HB * (-dx_HC)
 det_r = det_r if abs(det_r) > 1e-6 else 1e-6
 t_r = ((x_H - x_Q) * (-dy_HC) - (y_H - y_Q) * (-dx_HC)) / det_r
+t_r = float(np.clip(t_r, 10.0, R * 2.2))
 x_R, y_R = x_Q + t_r * dx_HB, y_Q + t_r * dy_HB
 QR_len = max(1e-6, np.hypot(x_R - x_Q, y_R - y_Q))
 
