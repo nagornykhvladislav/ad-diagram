@@ -278,7 +278,7 @@ plt.close(fig)
 tab1.download_button("Скачать круговую диаграмму (PNG)", data=buf.getvalue(), file_name="circular_diagram_A4.png", mime="image/png")
 tab2.subheader("Данные для построения рабочих характеристик")
 headers = ("№ п/п", "I1, А", "P1, Вт", "P2, Вт", "M2, Н·м", "η, о.е.", "cos φ1, о.е.", "s, о.е.", "n, об/мин")
-table_dict = {h: [r.getitem(i) for r in rows_data] for i, h in enumerate(headers)}
+table_dict = dict(zip(headers, zip(*rows_data)))
 tab2.dataframe(table_dict, use_container_width=True, hide_index=True)
 csv_lines = [";".join(headers)] + [";".join(str(v).replace('.', ',') for v in r) for r in rows_data]
 tab2.download_button("Скачать данные для Excel (CSV)", data="\n".join(csv_lines).encode('utf-8-sig'), file_name="working_characteristics.csv", mime="text/csv")
