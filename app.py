@@ -4,7 +4,7 @@ import matplotlib.pyplot as plt
 import matplotlib.patches as patches
 import streamlit as st
 
-st.set_page_config(page_title="Круговая диаграмма АД", layout="wide")
+st.set_page_config(page_title="Круговая диаграмма АД by vlad nagornykh", layout="wide")
 st.title("Расчёт и построение круговой диаграммы асинхронного двигателя")
 
 st.sidebar.header("Исходные опытные данные")
