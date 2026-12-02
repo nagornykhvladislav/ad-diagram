@@ -302,8 +302,9 @@ plot_items = (
 (eta_w / seta, eta_w.take(pt_indices) / seta, '#16A34A', f'η (1 дел. = {seta:.4f} о.е.)'),
 (cos_w / scos, cos_w.take(pt_indices) / scos, '#DC2626', f'cos φ₁ (1 дел. = {scos:.4f} о.е.)'),
 )
-list(map(lambda it: ax2.plot(P2_w, it.getitem(0), color=it.getitem(2), lw=2.2, label=it.getitem(3)), plot_items))
-list(map(lambda it: ax2.scatter(P2_pts, it.getitem(1), color='white', edgecolor=it.getitem(2), s=44, lw=1.8, zorder=4), plot_items))
+ys_all, ypts_all, cols_all, lbls_all = zip(*plot_items)
+list(map(ax2.plot, [P2_w]*6, ys_all, ['']*6, [{'color': c, 'lw': 2.2, 'label': l} for c, l in zip(cols_all, lbls_all)]))
+
 ax2.axvline(P2_target, color='#64748B', linestyle='--', linewidth=1.1, zorder=2)
 ax2.text(P2_target - x_lim2 * 0.015, 4.0, f'P₂н = {P2_target:.1f} Вт', fontsize=10, color='#334155', ha='right')
 ax2.set_xlabel('Полезная мощность P₂, Вт', fontsize=11, fontweight='bold')
