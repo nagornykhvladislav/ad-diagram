@@ -293,18 +293,23 @@ x_lim2 = max(10.0, P2_max_val * 1.15)
 ax2.set_xlim(0, x_lim2)
 ax2.set_ylim(0, 105)
 ax2.grid(True, which='both', linestyle='--', linewidth=0.5, alpha=0.7)
-P2_pts = P2_w.take(pt_indices)
-plot_items = (
-(n_w / sn, n_w.take(pt_indices) / sn, '#0284C7', f'n (1 дел. = {sn:.1f} об/мин)'),
-(P1_w / sP1, P1_w.take(pt_indices) / sP1, '#7C3AED', f'P₁ (1 дел. = {sP1:.2f} Вт)'),
-(I1_w / sI1, I1_w.take(pt_indices) / sI1, '#111827', f'I₁ (1 дел. = {sI1:.4f} А)'),
-(M2_w / sM2, M2_w.take(pt_indices) / sM2, '#92400E', f'M₂ (1 дел. = {sM2:.4f} Н·м)'),
-(eta_w / seta, eta_w.take(pt_indices) / seta, '#16A34A', f'η (1 дел. = {seta:.4f} о.е.)'),
-(cos_w / scos, cos_w.take(pt_indices) / scos, '#DC2626', f'cos φ₁ (1 дел. = {scos:.4f} о.е.)'),
-)
-ys_all, ypts_all, cols_all, lbls_all = zip(*plot_items)
-list(map(ax2.plot, [P2_w]*6, ys_all, ['']*6, [{'color': c, 'lw': 2.2, 'label': l} for c, l in zip(cols_all, lbls_all)]))
+ax2.plot(P2_w, n_w / sn, color='#0284C7', lw=2.2, label=f'n (1 дел. = {sn:.1f} об/мин)')
+ax2.scatter(P2_pts, n_w.take(pt_indices) / sn, color='white', edgecolor='#0284C7', s=44, lw=1.8, zorder=4)
 
+ax2.plot(P2_w, P1_w / sP1, color='#7C3AED', lw=2.2, label=f'P₁ (1 дел. = {sP1:.2f} Вт)')
+ax2.scatter(P2_pts, P1_w.take(pt_indices) / sP1, color='white', edgecolor='#7C3AED', s=44, lw=1.8, zorder=4)
+
+ax2.plot(P2_w, I1_w / sI1, color='#111827', lw=2.2, label=f'I₁ (1 дел. = {sI1:.4f} А)')
+ax2.scatter(P2_pts, I1_w.take(pt_indices) / sI1, color='white', edgecolor='#111827', s=44, lw=1.8, zorder=4)
+
+ax2.plot(P2_w, M2_w / sM2, color='#92400E', lw=2.2, label=f'M₂ (1 дел. = {sM2:.4f} Н·м)')
+ax2.scatter(P2_pts, M2_w.take(pt_indices) / sM2, color='white', edgecolor='#92400E', s=44, lw=1.8, zorder=4)
+
+ax2.plot(P2_w, eta_w / seta, color='#16A34A', lw=2.2, label=f'η (1 дел. = {seta:.4f} о.е.)')
+ax2.scatter(P2_pts, eta_w.take(pt_indices) / seta, color='white', edgecolor='#16A34A', s=44, lw=1.8, zorder=4)
+
+ax2.plot(P2_w, cos_w / scos, color='#DC2626', lw=2.2, label=f'cos φ₁ (1 дел. = {scos:.4f} о.е.)')
+ax2.scatter(P2_pts, cos_w.take(pt_indices) / scos, color='white', edgecolor='#DC2626', s=44, lw=1.8, zorder=4)
 ax2.axvline(P2_target, color='#64748B', linestyle='--', linewidth=1.1, zorder=2)
 ax2.text(P2_target - x_lim2 * 0.015, 4.0, f'P₂н = {P2_target:.1f} Вт', fontsize=10, color='#334155', ha='right')
 ax2.set_xlabel('Полезная мощность P₂, Вт', fontsize=11, fontweight='bold')
