@@ -21,7 +21,12 @@ U1k = st.sidebar.number_input("Напряжение КЗ U1к, В", value=220.0,
 I1k = st.sidebar.number_input("Ток КЗ I1к, А", value=1.10, step=0.05, min_value=0.001)
 Pk_3ph = st.sidebar.number_input("Трёхфазная мощность КЗ Pк, Вт", value=400.0, step=5.0, min_value=0.1)
 st.sidebar.divider()
-P2_nom_in = st.sidebar.number_input("Номинальная мощность на валу P2н, Вт", value=75.0, step=5.0, min_value=1.0)
+nom_mode = st.sidebar.radio("Задать номинальный режим (точка D):", ("По мощности P2н (Вт)", "По току I1н (А)"))
+if nom_mode == "По мощности P2н (Вт)":
+    P2_nom_in = st.sidebar.number_input("Номинальная мощность P2н, Вт", value=75.0, step=5.0, min_value=1.0)
+else:
+    I1_nom_in = st.sidebar.number_input("Номинальный ток I1н, А", value=0.67, step=0.05, min_value=0.01)
+
 auto_scale = st.sidebar.checkbox("Автоматический подбор масштабов (mI, mP)", value=True)
 
 S0_max = 3.0 * U1n * I0
@@ -140,25 +145,25 @@ idx_peak = int(np.argmax(P2_all))
 idx_peak = max(10, idx_peak)
 P2_max_val = float(P2_all.item(idx_peak))
 
-if P2_nom_in > P2_max_val * 0.95:
-    st.warning(f"Заданная мощность P2н = {P2_nom_in:.1f} Вт превышает максимальную мощность двигателя P2max = {P2_max_val:.1f} Вт по диаграмме. Номинальная точка D установлена на 90% от P2max.")
-    P2_target = P2_max_val * 0.90
+if nom_mode == "По мощности P2н (Вт)":
+    if P2_nom_in > P2_max_val * 0.95:
+        st.warning(f"Мощность P2н = {P2_nom_in:.1f} Вт превышает предел P2max = {P2_max_val:.1f} Вт по замерам КЗ. Точка D установлена на 90% от P2max.")
+        P2_target = P2_max_val * 0.90
+    else:
+        P2_target = P2_nom_in
+    idx_nom = int(np.argmin(np.abs(P2_w - P2_target)))
 else:
-    P2_target = P2_nom_in
+    I1_min_w, I1_max_w = float(np.min(I1_w)), float(np.max(I1_w))
+    if I1_nom_in < I1_min_w or I1_nom_in > I1_max_w:
+        st.warning(f"Ток I1н = {I1_nom_in:.2f} А выходит за пределы рабочей дуги ({I1_min_w:.2f}–{I1_max_w:.2f} А). Точка D установлена в середину рабочего участка.")
+        idx_nom = len(I1_w) // 2
+    else:
+        idx_nom = int(np.argmin(np.abs(I1_w - I1_nom_in)))
+    P2_target = float(P2_w.item(idx_nom))
 
-work_slice = slice(0, idx_peak + 1)
-P2_w = P2_all.__getitem__(work_slice)
-I1_w = I1_all.__getitem__(work_slice)
-P1_w = P1_all.__getitem__(work_slice)
-M2_w = M2_all.__getitem__(work_slice)
-eta_w = eta_all.__getitem__(work_slice)
-cos_w = cos_all.__getitem__(work_slice)
-s_w = s_all.__getitem__(work_slice)
-n_w = n_all.__getitem__(work_slice)
-
-idx_nom = int(np.argmin(np.abs(P2_w - P2_target)))
 x_D = float(dx_arr.item(idx_nom))
 y_D = float(dy_arr.item(idx_nom))
+
 
 col1, col2, col3, col4 = st.columns(4)
 col1.metric("Приведённый ток I'0", f"{I0_p:.3f} А")
