@@ -21,12 +21,11 @@ U1k = st.sidebar.number_input("Напряжение КЗ U1к, В", value=220.0,
 I1k = st.sidebar.number_input("Ток КЗ I1к, А", value=1.10, step=0.05, min_value=0.001)
 Pk_3ph = st.sidebar.number_input("Трёхфазная мощность КЗ Pк, Вт", value=400.0, step=5.0, min_value=0.1)
 st.sidebar.divider()
-nom_mode = st.sidebar.radio("Задать номинальный режим (точка D):", ("По мощности P2н (Вт)", "По току I1н (А)"))
-if nom_mode == "По мощности P2н (Вт)":
-    P2_nom_in = st.sidebar.number_input("Номинальная мощность P2н, Вт", value=75.0, step=5.0, min_value=1.0)
-else:
+nom_mode = st.sidebar.radio("Задать номинальный режим (точка D):", ("По току I1н (А)", "По мощности P2н (Вт)"))
+if nom_mode == "По току I1н (А)":
     I1_nom_in = st.sidebar.number_input("Номинальный ток I1н, А", value=0.67, step=0.05, min_value=0.01)
-
+else:
+    P2_nom_in = st.sidebar.number_input("Номинальная мощность P2н, Вт", value=75.0, step=5.0, min_value=1.0)
 auto_scale = st.sidebar.checkbox("Автоматический подбор масштабов (mI, mP)", value=True)
 
 S0_max = 3.0 * U1n * I0
@@ -145,6 +144,16 @@ idx_peak = int(np.argmax(P2_all))
 idx_peak = max(10, idx_peak)
 P2_max_val = float(P2_all.item(idx_peak))
 
+work_slice = slice(0, idx_peak + 1)
+P2_w = P2_all.__getitem__(work_slice)
+I1_w = I1_all.__getitem__(work_slice)
+P1_w = P1_all.__getitem__(work_slice)
+M2_w = M2_all.__getitem__(work_slice)
+eta_w = eta_all.__getitem__(work_slice)
+cos_w = cos_all.__getitem__(work_slice)
+s_w = s_all.__getitem__(work_slice)
+n_w = n_all.__getitem__(work_slice)
+
 if nom_mode == "По мощности P2н (Вт)":
     if P2_nom_in > P2_max_val * 0.95:
         st.warning(f"Мощность P2н = {P2_nom_in:.1f} Вт превышает предел P2max = {P2_max_val:.1f} Вт по замерам КЗ. Точка D установлена на 90% от P2max.")
@@ -163,7 +172,6 @@ else:
 
 x_D = float(dx_arr.item(idx_nom))
 y_D = float(dy_arr.item(idx_nom))
-
 
 col1, col2, col3, col4 = st.columns(4)
 col1.metric("Приведённый ток I'0", f"{I0_p:.3f} А")
@@ -224,12 +232,10 @@ ax.annotate('', xy=(x_max - pad * 0.3, 0), xytext=(x_min + pad * 0.2, 0), arrowp
 ax.text(-pad * 0.35, y_max - pad * 0.45, '+1', fontsize=11, fontweight='bold')
 ax.text(x_max - pad * 0.6, pad * 0.15, '+j', fontsize=11, fontweight='bold')
 ax.text(-pad * 0.25, -pad * 0.28, 'O', fontsize=10, fontweight='bold')
-
 R_cos = min(135.0, (y_O1 + R) * 0.65)
 ax.add_patch(patches.Arc((0, 0), 2 * R_cos, 2 * R_cos, theta1=0, theta2=90, color='black', lw=0.9, zorder=3))
 ax.plot(0, R_cos, 'ko', markersize=2.2, zorder=4)
 ax.text(-pad * 0.25, R_cos - 1, 'h', fontsize=10)
-
 ang_A_circ = np.arctan2(y_A - y_O1, x_A - x_O1)
 theta_arc = np.linspace(ang_H + 0.14, ang_A_circ - 0.12, 600)
 ax.plot(x_O1 + R * np.cos(theta_arc), y_O1 + R * np.sin(theta_arc), 'k-', lw=1.4, zorder=3)
@@ -297,23 +303,18 @@ fig2, ax2 = plt.subplots(figsize=(11, 7), dpi=200)
 x_lim2 = max(10.0, P2_max_val * 1.15)
 ax2.set_xlim(0, x_lim2)
 ax2.set_ylim(0, 105)
-P2_pts = P2_w.take(pt_indices)
 ax2.grid(True, which='both', linestyle='--', linewidth=0.5, alpha=0.7)
+P2_pts = P2_w.take(pt_indices)
 ax2.plot(P2_w, n_w / sn, color='#0284C7', lw=2.2, label=f'n (1 дел. = {sn:.1f} об/мин)')
 ax2.scatter(P2_pts, n_w.take(pt_indices) / sn, color='white', edgecolor='#0284C7', s=44, lw=1.8, zorder=4)
-
 ax2.plot(P2_w, P1_w / sP1, color='#7C3AED', lw=2.2, label=f'P₁ (1 дел. = {sP1:.2f} Вт)')
 ax2.scatter(P2_pts, P1_w.take(pt_indices) / sP1, color='white', edgecolor='#7C3AED', s=44, lw=1.8, zorder=4)
-
 ax2.plot(P2_w, I1_w / sI1, color='#111827', lw=2.2, label=f'I₁ (1 дел. = {sI1:.4f} А)')
 ax2.scatter(P2_pts, I1_w.take(pt_indices) / sI1, color='white', edgecolor='#111827', s=44, lw=1.8, zorder=4)
-
 ax2.plot(P2_w, M2_w / sM2, color='#92400E', lw=2.2, label=f'M₂ (1 дел. = {sM2:.4f} Н·м)')
 ax2.scatter(P2_pts, M2_w.take(pt_indices) / sM2, color='white', edgecolor='#92400E', s=44, lw=1.8, zorder=4)
-
 ax2.plot(P2_w, eta_w / seta, color='#16A34A', lw=2.2, label=f'η (1 дел. = {seta:.4f} о.е.)')
 ax2.scatter(P2_pts, eta_w.take(pt_indices) / seta, color='white', edgecolor='#16A34A', s=44, lw=1.8, zorder=4)
-
 ax2.plot(P2_w, cos_w / scos, color='#DC2626', lw=2.2, label=f'cos φ₁ (1 дел. = {scos:.4f} о.е.)')
 ax2.scatter(P2_pts, cos_w.take(pt_indices) / scos, color='white', edgecolor='#DC2626', s=44, lw=1.8, zorder=4)
 ax2.axvline(P2_target, color='#64748B', linestyle='--', linewidth=1.1, zorder=2)
