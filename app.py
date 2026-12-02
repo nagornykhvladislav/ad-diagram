@@ -5,7 +5,7 @@ import matplotlib.patches as patches
 import streamlit as st
 
 st.set_page_config(page_title="Круговая диаграмма АД by vlad nagornykh", layout="wide")
-st.title("Расчёт и построение круговой диаграммы асинхронного двигателя")
+st.title("Расчёт и построение круговой диаграммы асинхронного двигателя by vladislav nagornykh")
 
 st.sidebar.header("Исходные опытные данные")
 U1n = st.sidebar.number_input("Фазное напряжение U1н, В", value=220.0, step=1.0, min_value=1.0)
