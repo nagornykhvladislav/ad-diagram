@@ -4,7 +4,7 @@ import matplotlib.pyplot as plt
 import matplotlib.patches as patches
 import streamlit as st
 
-st.set_page_config(page_title="Круговая диаграмма АД by vladislav nagornykh", layout="wide")
+st.set_page_config(page_title="Круговая диаграмма АД", layout="wide")
 st.title("Расчёт и построение круговой диаграммы асинхронного двигателя")
 
 st.sidebar.header("Исходные опытные данные")
@@ -21,16 +21,16 @@ U1k = st.sidebar.number_input("Напряжение КЗ U1к, В", value=220.0,
 I1k = st.sidebar.number_input("Ток КЗ I1к, А", value=1.10, step=0.05, min_value=0.001)
 Pk_3ph = st.sidebar.number_input("Трёхфазная мощность КЗ Pк, Вт", value=400.0, step=5.0, min_value=0.1)
 st.sidebar.divider()
-nom_pos = st.sidebar.slider("Положение номинальной точки D на дуге, %", min_value=15, max_value=80, value=40, step=5)
+P2_nom_in = st.sidebar.number_input("Номинальная мощность на валу P2н, Вт", value=75.0, step=5.0, min_value=1.0)
 auto_scale = st.sidebar.checkbox("Автоматический подбор масштабов (mI, mP)", value=True)
 
 S0_max = 3.0 * U1n * I0
 Sk_max = 3.0 * U1k * I1k
 if P0_3ph >= S0_max * 0.99:
-    st.warning(f"Мощность ХХ P0 не может превышать полную мощность S0 = {S0_max:.1f} Вт (cos φ0 ≤ 1). Значение автоматически скорректировано.")
+    st.warning(f"Мощность ХХ P0 не может превышать полную мощность S0 = {S0_max:.1f} Вт (cos φ0 ≤ 1). Значение скорректировано.")
     P0_3ph = S0_max * 0.98
 if Pk_3ph >= Sk_max * 0.99:
-    st.warning(f"Мощность КЗ Pк не может превышать полную мощность Sк = {Sk_max:.1f} Вт (cos φк ≤ 1). Значение автоматически скорректировано.")
+    st.warning(f"Мощность КЗ Pк не может превышать полную мощность Sк = {Sk_max:.1f} Вт (cos φк ≤ 1). Значение скорректировано.")
     Pk_3ph = Sk_max * 0.98
 
 k_t = 310.0 / (235.0 + t0)
@@ -84,13 +84,8 @@ xm = (m_I * Dk * r1_75) / max(1e-3, (U1n - m_I * Dk * xk))
 xpk = xk + (r1_75 ** 2) / xm
 psi = np.arctan(r1_75 / xpk)
 n1 = 60.0 * f1n / p
-m_M = m_P / (2.0 * np.pi * f1n / p)
-
-col1, col2, col3, col4 = st.columns(4)
-col1.metric("Приведённый ток I'0", f"{I0_p:.3f} А")
-col2.metric("Приведённый ток I'1к", f"{I1k_p:.3f} А")
-col3.metric("Угол γ / Угол ψ", f"{np.degrees(gamma):.2f}° / {np.degrees(psi):.2f}°")
-col4.metric("Диаметр Dк / mM", f"{Dk:.1f} мм / {m_M:.4f}")
+w1 = 2.0 * np.pi * f1n / p
+m_M = m_P / w1
 
 x_A, y_A = x_H + Dk * np.cos(2 * gamma), y_H + Dk * np.sin(2 * gamma)
 angle_HB = 2 * gamma + psi
@@ -100,14 +95,6 @@ y_B = y_H + Dk * np.cos(psi) * np.sin(angle_HB)
 ang_H = np.arctan2(y_H - y_O1, x_H - x_O1)
 ang_C = np.arctan2(y_C - y_O1, x_C - x_O1)
 ang_H = ang_H + 2 * np.pi if ang_H < ang_C else ang_H
-
-angles_1_11 = np.linspace(ang_H, ang_C, 11)
-pts_x, pts_y = x_O1 + R * np.cos(angles_1_11), y_O1 + R * np.sin(angles_1_11)
-
-ang_D = ang_H - (nom_pos / 100.0) * (ang_H - ang_C)
-x_D = float(x_O1 + R * np.cos(ang_D))
-y_D = float(y_O1 + R * np.sin(ang_D))
-x_F, y_F = float(pts_x.item(6)), float(pts_y.item(6))
 
 ang_tang = 2 * gamma + np.pi / 2.0
 x_G, y_G = x_H + (R * 1.32) * np.cos(ang_tang), y_H + (R * 1.32) * np.sin(ang_tang)
@@ -124,50 +111,79 @@ t_r = ((x_H - x_Q) * (-dy_HC) - (y_H - y_Q) * (-dx_HC)) / det_r
 x_R, y_R = x_Q + t_r * dx_HB, y_Q + t_r * dy_HB
 QR_len = max(1e-6, np.hypot(x_R - x_Q, y_R - y_Q))
 
-work_fracs = np.linspace(0.0, min(0.75, (nom_pos / 100.0) * 1.25), 6)
-work_angs = ang_H - work_fracs * (ang_H - ang_C)
-wx = x_O1 + R * np.cos(work_angs)
-wy = y_O1 + R * np.sin(work_angs)
+dense_angs = np.linspace(ang_H, ang_C, 400)
+dx_arr = x_O1 + R * np.cos(dense_angs)
+dy_arr = y_O1 + R * np.sin(dense_angs)
 
 P_const = max(0.0, P0_3ph - 3.0 * (I0 ** 2) * r10)
-w1 = 2.0 * np.pi * f1n / p
+I1_all = np.hypot(dx_arr, dy_arr) * m_I
+P1_all = dx_arr * m_P
+cos_all = dx_arr / np.maximum(1e-6, np.hypot(dx_arr, dy_arr))
 
-I1_v = np.hypot(wx, wy) * m_I
-P1_v = wx * m_P
-cos_v = wx / np.maximum(1e-6, np.hypot(wx, wy))
+det_all = (dx_arr - x_H) * (-dy_HB) - (dy_arr - y_H) * (-dx_HB)
+det_all = np.where(np.abs(det_all) < 1e-6, 1e-6, det_all)
+t_s_all = ((x_Q - x_H) * (-dy_HB) - (y_Q - y_H) * (-dx_HB)) / det_all
+xs_all = x_H + t_s_all * (dx_arr - x_H)
+ys_all = y_H + t_s_all * (dy_arr - y_H)
+s_all = np.clip(np.hypot(xs_all - x_Q, ys_all - y_Q) / QR_len, 0.0, 0.99)
+s_all = np.put(s_all, 0, 0.0) or s_all
 
-dx_hw = wx - x_H
-dy_hw = wy - y_H
-det_s = dx_hw * (-dy_HB) - dy_hw * (-dx_HB)
-det_s = np.where(np.abs(det_s) < 1e-6, 1e-6, det_s)
-t_s_vec = ((x_Q - x_H) * (-dy_HB) - (y_Q - y_H) * (-dx_HB)) / det_s
-xs_vec = x_H + t_s_vec * dx_hw
-ys_vec = y_H + t_s_vec * dy_hw
-s_v = np.clip(np.hypot(xs_vec - x_Q, ys_vec - y_Q) / QR_len, 0.0, 0.99)
-s_v = np.put(s_v, 0, 0.0) or s_v
+P_em_all = np.maximum(0.0, P1_all - P_const - 3.0 * (I1_all ** 2) * r1_75)
+P2_all = P_em_all * (1.0 - s_all)
+M2_all = P_em_all / w1
+P2_all = np.put(P2_all, 0, 0.0) or P2_all
+M2_all = np.put(M2_all, 0, 0.0) or M2_all
+eta_all = np.where(P1_all > 0, P2_all / P1_all, 0.0)
+n_all = n1 * (1.0 - s_all)
 
-P_em = np.maximum(0.0, P1_v - P_const - 3.0 * (I1_v ** 2) * r1_75)
-P2_v = P_em * (1.0 - s_v)
-M2_v = P_em / w1
-P2_v = np.put(P2_v, 0, 0.0) or P2_v
-M2_v = np.put(M2_v, 0, 0.0) or M2_v
+idx_peak = int(np.argmax(P2_all))
+idx_peak = max(10, idx_peak)
+P2_max_val = float(P2_all.item(idx_peak))
 
-eta_v = np.where(P1_v > 0, P2_v / P1_v, 0.0)
-n_v = n1 * (1.0 - s_v)
+if P2_nom_in > P2_max_val * 0.95:
+    st.warning(f"Заданная мощность P2н = {P2_nom_in:.1f} Вт превышает максимальную мощность двигателя P2max = {P2_max_val:.1f} Вт по диаграмме. Номинальная точка D установлена на 90% от P2max.")
+    P2_target = P2_max_val * 0.90
+else:
+    P2_target = P2_nom_in
 
+work_slice = slice(0, idx_peak + 1)
+P2_w = P2_all.__getitem__(work_slice)
+I1_w = I1_all.__getitem__(work_slice)
+P1_w = P1_all.__getitem__(work_slice)
+M2_w = M2_all.__getitem__(work_slice)
+eta_w = eta_all.__getitem__(work_slice)
+cos_w = cos_all.__getitem__(work_slice)
+s_w = s_all.__getitem__(work_slice)
+n_w = n_all.__getitem__(work_slice)
+
+idx_nom = int(np.argmin(np.abs(P2_w - P2_target)))
+x_D = float(dx_arr.item(idx_nom))
+y_D = float(dy_arr.item(idx_nom))
+
+col1, col2, col3, col4 = st.columns(4)
+col1.metric("Приведённый ток I'0", f"{I0_p:.3f} А")
+col2.metric("Приведённый ток I'1к", f"{I1k_p:.3f} А")
+col3.metric("Угол γ / Угол ψ", f"{np.degrees(gamma):.2f}° / {np.degrees(psi):.2f}°")
+col4.metric("Макс. мощность P2max", f"{P2_max_val:.1f} Вт")
+
+angles_1_11 = np.linspace(ang_H, ang_C, 11)
+pts_x, pts_y = x_O1 + R * np.cos(angles_1_11), y_O1 + R * np.sin(angles_1_11)
+x_F, y_F = float(pts_x.item(6)), float(pts_y.item(6))
+
+pt_indices = np.linspace(0, idx_peak, 6).astype(int)
 rows_data = list(zip(
     range(1, 7),
-    np.round(I1_v, 2),
-    np.round(P1_v, 1),
-    np.round(P2_v, 1),
-    np.round(M2_v, 2),
-    np.round(eta_v, 2),
-    np.round(cos_v, 2),
-    np.round(s_v, 3),
-    np.round(n_v).astype(int)
+    np.round(I1_w.take(pt_indices), 2),
+    np.round(P1_w.take(pt_indices), 1),
+    np.round(P2_w.take(pt_indices), 1),
+    np.round(M2_w.take(pt_indices), 2),
+    np.round(eta_w.take(pt_indices), 2),
+    np.round(cos_w.take(pt_indices), 2),
+    np.round(s_w.take(pt_indices), 3),
+    np.round(n_w.take(pt_indices)).astype(int)
 ))
 
-tab1, tab2 = st.tabs(["Круговая диаграмма (ГОСТ)", "Таблица 2.5 и Рабочие характеристики"])
+tab1, tab2 = st.tabs(["Круговая диаграмма (ГОСТ)", "Рабочие характеристики"])
 
 all_x = [0.0, x_H, x_C, x_A, x_B, x_Q, x_R, x_O1 + R, x_O1 - R]
 all_y = [0.0, y_H, y_C, y_A, y_B, y_Q, y_R, y_O1 + R, y_O1]
@@ -212,21 +228,18 @@ ax.text(-pad * 0.25, R_cos - 1, 'h', fontsize=10)
 ang_A_circ = np.arctan2(y_A - y_O1, x_A - x_O1)
 theta_arc = np.linspace(ang_H + 0.14, ang_A_circ - 0.12, 600)
 ax.plot(x_O1 + R * np.cos(theta_arc), y_O1 + R * np.sin(theta_arc), 'k-', lw=1.4, zorder=3)
-
 ax.annotate('', xy=(x_H, y_H), xytext=(0, 0), arrowprops=dict(arrowstyle='->', lw=1.0, color='black'), zorder=3)
 ax.annotate('', xy=(x_D, y_D), xytext=(0, 0), arrowprops=dict(arrowstyle='->', lw=1.0, color='black'), zorder=3)
 ax.annotate('', xy=(x_C, y_C), xytext=(0, 0), arrowprops=dict(arrowstyle='->', lw=1.0, color='black'), zorder=3)
-ax.text(x_H * 0.62 - pad * 0.28, y_H * 0.62 + 1, "$I'_0$", fontsize=9.5)
-ax.text(x_D * 0.74 - pad * 0.32, y_D * 0.74 + 1, "$I_{1н}$", fontsize=9.5)
+ax.text(x_H * 0.62 - pad * 0.28, y_H * 0.62 + 1, "$I'0$", fontsize=9.5)
+ax.text(x_D * 0.74 - pad * 0.32, y_D * 0.74 + 1, "$I{1н}$", fontsize=9.5)
 ax.text(x_C * 0.56 + pad * 0.1, y_C * 0.56 - pad * 0.16, "$I'_{1к}$", fontsize=9.5)
-
 ang_OD = np.arctan2(y_D, x_D)
 xf, yf = R_cos * np.cos(ang_OD), R_cos * np.sin(ang_OD)
 ax.plot((0, xf), (yf, yf), 'k--', lw=0.85, zorder=3)
 ax.plot((0, xf), (yf, yf), 'ko', markersize=2.2, zorder=4)
 ax.text(-pad * 0.25, yf - pad * 0.1, 'k', fontsize=10)
 ax.text(xf - pad * 0.06, yf + pad * 0.1, 'f', fontsize=10)
-
 ax.plot((x_H, x_R), (y_H, y_R), 'k-', lw=1.0, zorder=3)
 ax.plot((x_H, x_B), (y_H, y_B), 'k-', lw=0.95, zorder=3)
 ax.plot((x_H, x_A), (y_H, y_A), 'k-', lw=0.95, zorder=3)
@@ -263,52 +276,40 @@ fig.savefig(buf, format='png', dpi=250)
 tab1.pyplot(fig)
 plt.close(fig)
 tab1.download_button("Скачать круговую диаграмму (PNG)", data=buf.getvalue(), file_name="circular_diagram_A4.png", mime="image/png")
-tab2.subheader("Таблица 2.5. Данные для построения рабочих характеристик")
+tab2.subheader("Данные для построения рабочих характеристик")
 headers = ("№ п/п", "I1, А", "P1, Вт", "P2, Вт", "M2, Н·м", "η, о.е.", "cos φ1, о.е.", "s, о.е.", "n, об/мин")
-table_dict = {h: [r[i] for r in rows_data] for i, h in enumerate(headers)}
+table_dict = {h: [r.getitem(i) for r in rows_data] for i, h in enumerate(headers)}
 tab2.dataframe(table_dict, use_container_width=True, hide_index=True)
 csv_lines = [";".join(headers)] + [";".join(str(v).replace('.', ',') for v in r) for r in rows_data]
-tab2.download_button("Скачать Таблицу 2.5 для Excel (CSV)", data="\n".join(csv_lines).encode('utf-8-sig'), file_name="table_2_5.csv", mime="text/csv")
-P2_arr = np.array([r[3] for r in rows_data])
-I1_arr = np.array([r[1] for r in rows_data])
-P1_arr = np.array([r[2] for r in rows_data])
-M2_arr = np.array([r[4] for r in rows_data])
-eta_arr = np.array([r[5] for r in rows_data])
-cos_arr = np.array([r[6] for r in rows_data])
-n_arr = np.array([r[8] for r in rows_data], dtype=float)
-sn = max(1e-6, float(np.max(n_arr))) / 85.0
-sP1 = max(1e-6, float(np.max(P1_arr))) / 85.0
-sI1 = max(1e-6, float(np.max(I1_arr))) / 85.0
-sM2 = max(1e-6, float(np.max(M2_arr))) / 85.0
-seta = max(1e-6, float(np.max(eta_arr))) / 85.0
-scos = max(1e-6, float(np.max(cos_arr))) / 85.0
-yn, yP1, yI1, yM2, yeta, ycos = n_arr / sn, P1_arr / sP1, I1_arr / sI1, M2_arr / sM2, eta_arr / seta, cos_arr / scos
-t_o = np.linspace(0, 1, 6)
-t_s = np.linspace(0, 1, 300)
-sm = lambda a: np.polyval(np.polyfit(t_o, a, 3), t_s)
+tab2.download_button("Скачать данные для Excel (CSV)", data="\n".join(csv_lines).encode('utf-8-sig'), file_name="working_characteristics.csv", mime="text/csv")
+sn = max(1e-6, float(np.max(n_w))) / 85.0
+sP1 = max(1e-6, float(np.max(P1_w))) / 85.0
+sI1 = max(1e-6, float(np.max(I1_w))) / 85.0
+sM2 = max(1e-6, float(np.max(M2_w))) / 85.0
+seta = max(1e-6, float(np.max(eta_w))) / 85.0
+scos = max(1e-6, float(np.max(cos_w))) / 85.0
 fig2, ax2 = plt.subplots(figsize=(11, 7), dpi=200)
-P2_s = sm(P2_arr)
-x_lim2 = max(10.0, float(np.max(P2_arr)) * 1.15)
+x_lim2 = max(10.0, P2_max_val * 1.15)
 ax2.set_xlim(0, x_lim2)
 ax2.set_ylim(0, 105)
 ax2.grid(True, which='both', linestyle='--', linewidth=0.5, alpha=0.7)
+P2_pts = P2_w.take(pt_indices)
 plot_items = (
-    (sm(yn), yn, '#0284C7', f'n (1 дел. = {sn:.1f} об/мин)'),
-    (sm(yP1), yP1, '#7C3AED', f'P₁ (1 дел. = {sP1:.2f} Вт)'),
-    (sm(yI1), yI1, '#111827', f'I₁ (1 дел. = {sI1:.4f} А)'),
-    (sm(yM2), yM2, '#92400E', f'M₂ (1 дел. = {sM2:.4f} Н·м)'),
-    (sm(yeta), yeta, '#16A34A', f'η (1 дел. = {seta:.4f} о.е.)'),
-    (sm(ycos), ycos, '#DC2626', f'cos φ₁ (1 дел. = {scos:.4f} о.е.)'),
+(n_w / sn, n_w.take(pt_indices) / sn, '#0284C7', f'n (1 дел. = {sn:.1f} об/мин)'),
+(P1_w / sP1, P1_w.take(pt_indices) / sP1, '#7C3AED', f'P₁ (1 дел. = {sP1:.2f} Вт)'),
+(I1_w / sI1, I1_w.take(pt_indices) / sI1, '#111827', f'I₁ (1 дел. = {sI1:.4f} А)'),
+(M2_w / sM2, M2_w.take(pt_indices) / sM2, '#92400E', f'M₂ (1 дел. = {sM2:.4f} Н·м)'),
+(eta_w / seta, eta_w.take(pt_indices) / seta, '#16A34A', f'η (1 дел. = {seta:.4f} о.е.)'),
+(cos_w / scos, cos_w.take(pt_indices) / scos, '#DC2626', f'cos φ₁ (1 дел. = {scos:.4f} о.е.)'),
 )
-
-list(map(lambda it: ax2.plot(P2_s, it.__getitem__(0), color=it.__getitem__(2), lw=2.2, label=it.__getitem__(3)), plot_items))
-list(map(lambda it: ax2.scatter(P2_arr, it.__getitem__(1), color='white', edgecolor=it.__getitem__(2), s=42, lw=1.8, zorder=4), plot_items))
-
+list(map(lambda it: ax2.plot(P2_w, it.getitem(0), color=it.getitem(2), lw=2.2, label=it.getitem(3)), plot_items))
+list(map(lambda it: ax2.scatter(P2_pts, it.getitem(1), color='white', edgecolor=it.getitem(2), s=44, lw=1.8, zorder=4), plot_items))
+ax2.axvline(P2_target, color='#64748B', linestyle='--', linewidth=1.1, zorder=2)
+ax2.text(P2_target - x_lim2 * 0.015, 4.0, f'P₂н = {P2_target:.1f} Вт', fontsize=10, color='#334155', ha='right')
 ax2.set_xlabel('Полезная мощность P₂, Вт', fontsize=11, fontweight='bold')
 ax2.set_ylabel('Относительные деления шкалы (0–100)', fontsize=11, fontweight='bold')
 ax2.set_title('Рабочие характеристики двигателя I₁, P₁, M₂, η, cos φ₁, n = f(P₂)', fontsize=12, fontweight='bold')
 ax2.legend(loc='upper left', fontsize=9, frameon=True, facecolor='white')
-
 buf2 = io.BytesIO()
 fig2.savefig(buf2, format='png', dpi=200)
 tab2.pyplot(fig2)
