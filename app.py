@@ -21,11 +21,7 @@ U1k = st.sidebar.number_input("Напряжение КЗ U1к, В", value=220.0,
 I1k = st.sidebar.number_input("Ток КЗ I1к, А", value=1.10, step=0.05, min_value=0.001)
 Pk_3ph = st.sidebar.number_input("Трёхфазная мощность КЗ Pк, Вт", value=400.0, step=5.0, min_value=0.1)
 st.sidebar.divider()
-nom_mode = st.sidebar.radio("Задать номинальный режим (точка D):", ("По току I1н (А)", "По мощности P2н (Вт)"))
-if nom_mode == "По току I1н (А)":
-    I1_nom_in = st.sidebar.number_input("Номинальный ток I1н, А", value=0.67, step=0.05, min_value=0.01)
-else:
-    P2_nom_in = st.sidebar.number_input("Номинальная мощность P2н, Вт", value=75.0, step=5.0, min_value=1.0)
+d_slider = st.sidebar.slider("Положение рабочей точки D (от ХХ до P2max), %", min_value=5, max_value=100, value=75, step=5)
 auto_scale = st.sidebar.checkbox("Автоматический подбор масштабов (mI, mP)", value=True)
 
 S0_max = 3.0 * U1n * I0
@@ -141,8 +137,7 @@ M2_all = np.put(M2_all, 0, 0.0) or M2_all
 eta_all = np.where(P1_all > 0, P2_all / P1_all, 0.0)
 n_all = n1 * (1.0 - s_all)
 
-idx_peak = int(np.argmax(P2_all))
-idx_peak = max(10, idx_peak)
+idx_peak = max(10, int(np.argmax(P2_all)))
 P2_max_val = float(P2_all.item(idx_peak))
 
 work_slice = slice(0, idx_peak + 1)
@@ -155,30 +150,18 @@ cos_w = cos_all.__getitem__(work_slice)
 s_w = s_all.__getitem__(work_slice)
 n_w = n_all.__getitem__(work_slice)
 
-if nom_mode == "По мощности P2н (Вт)":
-    if P2_nom_in > P2_max_val * 0.95:
-        st.warning(f"Мощность P2н = {P2_nom_in:.1f} Вт превышает предел P2max = {P2_max_val:.1f} Вт по замерам КЗ. Точка D установлена на 90% от P2max.")
-        P2_target = P2_max_val * 0.90
-    else:
-        P2_target = P2_nom_in
-    idx_nom = int(np.argmin(np.abs(P2_w - P2_target)))
-else:
-    I1_min_w, I1_max_w = float(np.min(I1_w)), float(np.max(I1_w))
-    if I1_nom_in < I1_min_w or I1_nom_in > I1_max_w:
-        st.warning(f"Ток I1н = {I1_nom_in:.2f} А выходит за пределы рабочей дуги ({I1_min_w:.2f}–{I1_max_w:.2f} А). Точка D установлена в середину рабочего участка.")
-        idx_nom = len(I1_w) // 2
-    else:
-        idx_nom = int(np.argmin(np.abs(I1_w - I1_nom_in)))
-    P2_target = float(P2_w.item(idx_nom))
-
+idx_nom = min(idx_peak, max(1, int(round((d_slider / 100.0) * idx_peak))))
 x_D = float(dx_arr.item(idx_nom))
 y_D = float(dy_arr.item(idx_nom))
+P2_target = float(P2_w.item(idx_nom))
+I1_target = float(I1_w.item(idx_nom))
+eta_target = float(eta_w.item(idx_nom))
 
 col1, col2, col3, col4 = st.columns(4)
-col1.metric("Приведённый ток I'0", f"{I0_p:.3f} А")
-col2.metric("Приведённый ток I'1к", f"{I1k_p:.3f} А")
-col3.metric("Угол γ / Угол ψ", f"{np.degrees(gamma):.2f}° / {np.degrees(psi):.2f}°")
-col4.metric("Макс. мощность P2max", f"{P2_max_val:.1f} Вт")
+col1.metric("Приведённый ток I'0 / I'1к", f"{I0_p:.3f} А / {I1k_p:.3f} А")
+col2.metric("Угол γ / Угол ψ", f"{np.degrees(gamma):.2f}° / {np.degrees(psi):.2f}°")
+col3.metric("Точка D: Ток I1 / КПД η", f"{I1_target:.2f} А / {eta_target:.2f}")
+col4.metric("Мощность P2 (точка D) / P2max", f"{P2_target:.1f} / {P2_max_val:.1f} Вт")
 
 angles_1_11 = np.linspace(ang_H, ang_C, 11)
 pts_x, pts_y = x_O1 + R * np.cos(angles_1_11), y_O1 + R * np.sin(angles_1_11)
@@ -233,10 +216,12 @@ ax.annotate('', xy=(x_max - pad * 0.3, 0), xytext=(x_min + pad * 0.2, 0), arrowp
 ax.text(-pad * 0.35, y_max - pad * 0.45, '+1', fontsize=11, fontweight='bold')
 ax.text(x_max - pad * 0.6, pad * 0.15, '+j', fontsize=11, fontweight='bold')
 ax.text(-pad * 0.25, -pad * 0.28, 'O', fontsize=10, fontweight='bold')
+
 R_cos = min(135.0, (y_O1 + R) * 0.65)
 ax.add_patch(patches.Arc((0, 0), 2 * R_cos, 2 * R_cos, theta1=0, theta2=90, color='black', lw=0.9, zorder=3))
 ax.plot(0, R_cos, 'ko', markersize=2.2, zorder=4)
 ax.text(-pad * 0.25, R_cos - 1, 'h', fontsize=10)
+
 ang_A_circ = np.arctan2(y_A - y_O1, x_A - x_O1)
 theta_arc = np.linspace(ang_H + 0.14, ang_A_circ - 0.12, 600)
 ax.plot(x_O1 + R * np.cos(theta_arc), y_O1 + R * np.sin(theta_arc), 'k-', lw=1.4, zorder=3)
@@ -319,7 +304,7 @@ ax2.scatter(P2_pts, eta_w.take(pt_indices) / seta, color='white', edgecolor='#16
 ax2.plot(P2_w, cos_w / scos, color='#DC2626', lw=2.2, label=f'cos φ₁ (1 дел. = {scos:.4f} о.е.)')
 ax2.scatter(P2_pts, cos_w.take(pt_indices) / scos, color='white', edgecolor='#DC2626', s=44, lw=1.8, zorder=4)
 ax2.axvline(P2_target, color='#64748B', linestyle='--', linewidth=1.1, zorder=2)
-ax2.text(P2_target - x_lim2 * 0.015, 4.0, f'P₂н = {P2_target:.1f} Вт', fontsize=10, color='#334155', ha='right')
+ax2.text(P2_target - x_lim2 * 0.015, 4.0, f'P₂ = {P2_target:.1f} Вт', fontsize=10, color='#334155', ha='right')
 ax2.set_xlabel('Полезная мощность P₂, Вт', fontsize=11, fontweight='bold')
 ax2.set_ylabel('Относительные деления шкалы (0–100)', fontsize=11, fontweight='bold')
 ax2.set_title('Рабочие характеристики двигателя I₁, P₁, M₂, η, cos φ₁, n = f(P₂)', fontsize=12, fontweight='bold')
@@ -329,3 +314,4 @@ fig2.savefig(buf2, format='png', dpi=200)
 tab2.pyplot(fig2)
 plt.close(fig2)
 tab2.download_button("Скачать график рабочих характеристик (PNG)", data=buf2.getvalue(), file_name="working_characteristics.png", mime="image/png")
+
