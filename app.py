@@ -27,10 +27,10 @@ auto_scale = st.sidebar.checkbox("Автоматический подбор ма
 S0_max = 3.0 * U1n * I0
 Sk_max = 3.0 * U1k * I1k
 if P0_3ph >= S0_max * 0.99:
-    st.warning(f"Мощность ХХ P0 не может превышать полную мощность S0 = {S0_max:.1f} Вт (cos φ0 ≤ 1). Значение скорректировано.")
+    st.warning(f"Нефизичные данные ХХ: активная мощность P0 = {P0_3ph:.1f} Вт не может превышать полную мощность S0 = {S0_max:.1f} ВА (cos φ0 ≤ 1). Значение автоматически скорректировано.")
     P0_3ph = S0_max * 0.98
 if Pk_3ph >= Sk_max * 0.99:
-    st.warning(f"Мощность КЗ Pк не может превышать полную мощность Sк = {Sk_max:.1f} Вт (cos φк ≤ 1). Значение скорректировано.")
+    st.warning(f"Нефизичные данные КЗ: активная мощность Pк = {Pk_3ph:.1f} Вт не может превышать полную мощность Sк = {Sk_max:.1f} ВА (cos φк ≤ 1). Значение автоматически скорректировано.")
     Pk_3ph = Sk_max * 0.98
 
 k_t = 310.0 / (235.0 + t0)
@@ -54,10 +54,9 @@ I1k_p = U1n / Zk_p
 cosk_p = rk_75 / Zk_p
 P1k_p_3ph = 3.0 * (I1k_p ** 2) * rk_75
 
-if I1k_p <= I0_p * 1.1 or P1k_p_3ph <= P0_p_3ph * 1.1:
-    st.warning("Ток и мощность короткого замыкания должны быть существенно больше тока и мощности холостого хода (I'1к > I'0, P'к > P'0). Проверьте исходные опытные данные.")
-cosk_p = rk_75 / Zk_p
-P1k_p_3ph = 3.0 * (I1k_p ** 2) * rk_75
+if I1k_p <= I0_p * 1.15 or P1k_p_3ph <= P0_p_3ph * 1.15:
+    st.error("Нефизичные опытные данные: приведённый ток и мощность короткого замыкания должны быть существенно больше режима холостого хода (I'1к > I'0, P'к > P'0). Увеличьте I1к или Pк.")
+    st.stop()
 
 if auto_scale:
     m_I = float(np.round(I1k_p / 185.0, 5))
@@ -67,7 +66,10 @@ else:
     m_I = st.sidebar.number_input("Масштаб тока mI, А/мм", value=0.0055, format="%.4f", step=0.0005, min_value=0.00001)
     m_P = st.sidebar.number_input("Масштаб мощности mP, Вт/мм", value=3.63, step=0.1, min_value=0.001)
 
-gamma = np.arcsin(min(0.99, (r1_75 * I0_p) / U1n))
+if r1_75 * I0_p >= U1n * 0.95:
+    st.warning("Падение напряжения на активном сопротивлении статора при ХХ слишком велико. Угол γ ограничен физическим пределом.")
+
+gamma = np.arcsin(min(0.95, (r1_75 * I0_p) / U1n))
 
 x_H = P0_p_3ph / m_P
 y_H = np.sqrt(max(1.0, (I0_p / m_I) ** 2 - x_H ** 2))
@@ -78,6 +80,11 @@ dx, dy = x_C - x_H, y_C - y_H
 mid_x, mid_y = (x_H + x_C) / 2.0, (y_H + y_C) / 2.0
 denom = np.cos(2 * gamma) * dx + np.sin(2 * gamma) * dy
 t_c = ((mid_x - x_H) * dx + (mid_y - y_H) * dy) / (denom if abs(denom) > 1e-6 else 1e-6)
+
+if t_c <= 5.0:
+    st.error("Геометрическая ошибка построения: при заданных углах φ'0 и φ'к центр окружности смещается в отрицательную область. Проверьте соотношение активных и реактивных сопротивлений.")
+    st.stop()
+
 x_O1 = x_H + t_c * np.cos(2 * gamma)
 y_O1 = y_H + t_c * np.sin(2 * gamma)
 R = abs(t_c)
@@ -213,18 +220,15 @@ ax.vlines(np.arange(x_min, x_max + 1, step_minor * 10), y_min, y_max, colors='#A
 ax.hlines(np.arange(y_min, y_max + 1, step_minor * 10), x_min, x_max, colors='#A0A0A0', lw=0.65, zorder=0)
 ax.vlines(np.arange(0, x_max + 1, step_minor * 50), y_min, y_max, colors='#7A7A7A', lw=0.95, zorder=0)
 ax.hlines(np.arange(0, y_max + 1, step_minor * 50), x_min, x_max, colors='#7A7A7A', lw=0.95, zorder=0)
-
 ax.annotate('', xy=(0, y_max - pad * 0.2), xytext=(0, y_min + pad * 0.2), arrowprops=dict(arrowstyle='->', lw=1.3, color='black'), zorder=3)
 ax.annotate('', xy=(x_max - pad * 0.3, 0), xytext=(x_min + pad * 0.2, 0), arrowprops=dict(arrowstyle='->', lw=1.3, color='black'), zorder=3)
 ax.text(-pad * 0.35, y_max - pad * 0.45, '+1', fontsize=11, fontweight='bold')
 ax.text(x_max - pad * 0.6, pad * 0.15, '+j', fontsize=11, fontweight='bold')
 ax.text(-pad * 0.25, -pad * 0.28, 'O', fontsize=10, fontweight='bold')
-
 R_cos = min(135.0, (y_O1 + R) * 0.65)
 ax.add_patch(patches.Arc((0, 0), 2 * R_cos, 2 * R_cos, theta1=0, theta2=90, color='black', lw=0.9, zorder=3))
 ax.plot(0, R_cos, 'ko', markersize=2.2, zorder=4)
 ax.text(-pad * 0.25, R_cos - 1, 'h', fontsize=10)
-
 ang_A_circ = np.arctan2(y_A - y_O1, x_A - x_O1)
 theta_arc = np.linspace(ang_H + 0.14, ang_A_circ - 0.12, 600)
 ax.plot(x_O1 + R * np.cos(theta_arc), y_O1 + R * np.sin(theta_arc), 'k-', lw=1.4, zorder=3)
@@ -317,4 +321,3 @@ fig2.savefig(buf2, format='png', dpi=200)
 tab2.pyplot(fig2)
 plt.close(fig2)
 tab2.download_button("Скачать график рабочих характеристик (PNG)", data=buf2.getvalue(), file_name="working_characteristics.png", mime="image/png")
-
