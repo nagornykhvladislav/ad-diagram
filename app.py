@@ -34,14 +34,12 @@ if Pk_3ph >= Sk_max * 0.99:
     Pk_3ph = Sk_max * 0.98
 
 k_t = 310.0 / (235.0 + t0)
-k_f = f1n / 50.0
-k_p = np.sqrt(p / 3.0)
 r1_75 = r10 * k_t
 
 Z0 = U1n / I0
 r0 = min(Z0 * 0.99, (P0_3ph / 3.0) / (I0 ** 2))
-x0 = np.sqrt(max(1e-6, Z0 ** 2 - r0 ** 2)) * k_f / k_p
-r0_p = r1_75 + max(0.0, r0 - r10) * (k_f ** 1.3)
+x0 = np.sqrt(max(1e-6, Z0 ** 2 - r0 ** 2))
+r0_p = r0 * k_t
 Z0_p = np.hypot(r0_p, x0)
 I0_p = U1n / Z0_p
 cos0_p = r0_p / Z0_p
@@ -49,10 +47,15 @@ P0_p_3ph = 3.0 * U1n * I0_p * cos0_p
 
 Zk = U1k / I1k
 rk = min(Zk * 0.99, (Pk_3ph / 3.0) / (I1k ** 2))
-xk = np.sqrt(max(1e-6, Zk ** 2 - rk ** 2)) * k_f
+xk = np.sqrt(max(1e-6, Zk ** 2 - rk ** 2))
 rk_75 = rk * k_t
 Zk_p = np.hypot(rk_75, xk)
 I1k_p = U1n / Zk_p
+cosk_p = rk_75 / Zk_p
+P1k_p_3ph = 3.0 * (I1k_p ** 2) * rk_75
+
+if I1k_p <= I0_p * 1.1 or P1k_p_3ph <= P0_p_3ph * 1.1:
+    st.warning("Ток и мощность короткого замыкания должны быть существенно больше тока и мощности холостого хода (I'1к > I'0, P'к > P'0). Проверьте исходные опытные данные.")
 cosk_p = rk_75 / Zk_p
 P1k_p_3ph = 3.0 * (I1k_p ** 2) * rk_75
 
