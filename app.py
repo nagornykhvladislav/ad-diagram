@@ -21,7 +21,7 @@ U1k = st.sidebar.number_input("Напряжение КЗ U1к, В", value=220.0,
 I1k = st.sidebar.number_input("Ток КЗ I1к, А", value=1.10, step=0.05, min_value=0.001)
 Pk_3ph = st.sidebar.number_input("Трёхфазная мощность КЗ Pк, Вт", value=400.0, step=5.0, min_value=0.1)
 st.sidebar.divider()
-d_slider = st.sidebar.slider("Положение рабочей точки D (от ХХ до P2max), %", min_value=5, max_value=100, value=75, step=5)
+d_slider = st.sidebar.slider("Положение рабочей точки D (от ХХ до P2max), %", min_value=5, max_value=100, value=80, step=2.5)
 auto_scale = st.sidebar.checkbox("Автоматический подбор масштабов (mI, mP)", value=True)
 
 S0_max = 3.0 * U1n * I0
