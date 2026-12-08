@@ -126,7 +126,7 @@ dense_angs = np.linspace(ang_H, ang_C, 400)
 dx_arr = x_O1 + R * np.cos(dense_angs)
 dy_arr = y_O1 + R * np.sin(dense_angs)
 
-P_const = max(0.0, P0_3ph - 3.0 * (I0 ** 2) * r10)
+P_const = max(0.0, P0_p_3ph - 3.0 * (I0_p ** 2) * r1_75)
 I1_all = np.hypot(dx_arr, dy_arr) * m_I
 P1_all = dx_arr * m_P
 cos_all = dx_arr / np.maximum(1e-6, np.hypot(dx_arr, dy_arr))
